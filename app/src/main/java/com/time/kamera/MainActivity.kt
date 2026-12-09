@@ -78,9 +78,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val handled = volumeShutterHandler?.invoke(event) ?: false
-        return if (handled) true else super.dispatchKeyEvent(event)
+    override fun onKeyDown(
+        keyCode: Int,
+        event: KeyEvent?,
+    ): Boolean {
+        val handled = event?.let { volumeShutterHandler?.invoke(it) } ?: false
+        return if (handled) true else super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(
+        keyCode: Int,
+        event: KeyEvent?,
+    ): Boolean {
+        val handled = event?.let { volumeShutterHandler?.invoke(it) } ?: false
+        return if (handled) true else super.onKeyUp(keyCode, event)
     }
 }
 
