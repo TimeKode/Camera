@@ -317,18 +317,7 @@ fun PhotoModeScreen(
                         onUnlockAeAf = onUnlockAeAf,
                     )
 
-                    AnimatedVisibility(
-                        visible = showShutterBlink,
-                        enter = fadeIn(animationSpec = MornyeMotion.fast.spec(reducedMotion = true)),
-                        exit = fadeOut(animationSpec = MornyeMotion.fast.spec(reducedMotion = false)),
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.72f)),
-                        )
-                    }
+                    ShutterBlinkOverlay(visible = showShutterBlink)
 
                     TimerCountdownOverlay(
                         remainingSeconds = overlayState.timerState.remainingSeconds,
@@ -415,6 +404,22 @@ fun PhotoModeScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ShutterBlinkOverlay(visible: Boolean) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(animationSpec = MornyeMotion.fast.spec(reducedMotion = true)),
+        exit = fadeOut(animationSpec = MornyeMotion.fast.spec(reducedMotion = false)),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.72f)),
+        )
     }
 }
 

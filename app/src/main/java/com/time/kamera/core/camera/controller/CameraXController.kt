@@ -285,9 +285,12 @@ class CameraXController(
         val point = meteringPointFactory.createPoint(x, y)
         val flags =
             when {
-                caps == null || (caps.maxAfRegions > 0 && caps.maxAeRegions > 0) ->
+                caps == null || (caps.maxAfRegions > 0 && caps.maxAeRegions > 0) -> {
                     FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
+                }
+
                 caps.maxAfRegions > 0 -> FocusMeteringAction.FLAG_AF
+
                 else -> FocusMeteringAction.FLAG_AE
             }
         val builder = FocusMeteringAction.Builder(point, flags)
@@ -348,19 +351,22 @@ class CameraXController(
                 captureExecutor,
                 object : ImageCapture.OnImageSavedCallback {
                     override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                        runCatching {
-                            PhotoMediaStore.saveSquareCroppedFromFile(
-                                context = appContext,
-                                sourceFile = tempFile,
-                                mirrorHorizontal = shouldMirror,
-                                location = location,
-                            )
-                        }.onSuccess { uri ->
+                        val cropResult =
+                            runCatching {
+                                PhotoMediaStore.saveSquareCroppedFromFile(
+                                    context = appContext,
+                                    sourceFile = tempFile,
+                                    mirrorHorizontal = shouldMirror,
+                                    location = location,
+                                )
+                            }
+                        cropResult.onSuccess { uri ->
                             ContextCompat.getMainExecutor(appContext).execute {
                                 _uiState.update { it.copy(isCapturing = false, lastCapturedUri = uri) }
                                 onSaved(uri)
                             }
-                        }.onFailure { err ->
+                        }
+                        cropResult.onFailure { err ->
                             tempFile.delete()
                             ContextCompat.getMainExecutor(appContext).execute {
                                 _uiState.update {
@@ -477,8 +483,10 @@ class CameraXController(
         val aspectStrategy =
             when (state.aspectRatio) {
                 CameraAspectRatio.RATIO_16_9 -> AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
-                CameraAspectRatio.RATIO_4_3, CameraAspectRatio.RATIO_1_1 ->
+
+                CameraAspectRatio.RATIO_4_3, CameraAspectRatio.RATIO_1_1 -> {
                     AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+                }
             }
         val resolutionSelector =
             ResolutionSelector

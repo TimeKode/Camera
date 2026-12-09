@@ -82,8 +82,8 @@ object FocusLockStateMachine {
         // Dragging UP (negative dragDeltaY) increases exposure
         val deltaFraction = -dragDeltaY / sliderHeightPx
         val newFraction = (state.exposureFraction + deltaFraction).coerceIn(0f, 1f)
-        val newIndex = (state.exposureRange.first + newFraction * span).roundToInt()
-            .coerceIn(state.exposureRange.first, state.exposureRange.last)
+        val rawIndex = (state.exposureRange.first + newFraction * span).roundToInt()
+        val newIndex = rawIndex.coerceIn(state.exposureRange.first, state.exposureRange.last)
         return state.copy(
             visible = true,
             exposureIndex = newIndex,
