@@ -30,7 +30,8 @@ object MornyeFonts {
         useSystemFont: Boolean,
     ): FontFamily {
         if (useSystemFont) return FontFamily.SansSerif
-        val bundled = runCatching { context.assets.list(FONTS_DIR).orEmpty().toSet() }.getOrDefault(emptySet())
+        val rawFiles = runCatching { context.assets.list(FONTS_DIR) }.getOrNull()
+        val bundled = rawFiles.orEmpty().toSet()
         val fonts = mutableListOf<Font>()
         if (INTER_REGULAR in bundled) {
             fonts += Font("$FONTS_DIR/$INTER_REGULAR", context.assets, FontWeight.Normal)

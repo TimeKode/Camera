@@ -117,14 +117,17 @@ fun Modifier.mornyeGlass(
                 Modifier
             }
 
+        val liquidModifier =
+            Modifier.mornyeLiquidRefraction(
+                enabled = shouldApplyLiquidShader,
+                cornerRadiusPx = radiusPx,
+            )
+
         this
             .then(shadowModifier)
             .clip(shape)
             .then(blurModifier)
-            .mornyeLiquidRefraction(
-                enabled = shouldApplyLiquidShader,
-                cornerRadiusPx = radiusPx,
-            )
+            .then(liquidModifier)
             .background(color = fillColor, shape = shape)
             .then(rimModifier)
     }

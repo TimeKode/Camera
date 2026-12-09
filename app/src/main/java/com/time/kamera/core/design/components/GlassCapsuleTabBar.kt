@@ -117,26 +117,30 @@ fun GlassCapsuleTabBar(
                 items.forEachIndexed { index, label ->
                     val isSelected = index == selectedIndex
                     val interactionSource = remember(index) { MutableInteractionSource() }
+                    val positionedModifier =
+                        Modifier.onGloballyPositioned { coords ->
+                            slots[index] =
+                                TabSlotBounds(
+                                    leftPx = coords.positionInParent().x,
+                                    widthPx = coords.size.width.toFloat(),
+                                )
+                        }
+                    val clickModifier =
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Tab,
+                        ) { onSelect(index) }
                     Box(
                         modifier =
                             Modifier
                                 .defaultMinSize(minWidth = MornyeSpacing.minTouchTarget, minHeight = 44.dp)
                                 .fillMaxHeight()
-                                .onGloballyPositioned { coords ->
-                                    slots[index] =
-                                        TabSlotBounds(
-                                            leftPx = coords.positionInParent().x,
-                                            widthPx = coords.size.width.toFloat(),
-                                        )
-                                }
+                                .then(positionedModifier)
                                 .mornyePressScale(interactionSource)
                                 .clip(CircleShape)
                                 .semantics { selected = isSelected }
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = null,
-                                    role = Role.Tab,
-                                ) { onSelect(index) }
+                                .then(clickModifier)
                                 .padding(horizontal = MornyeSpacing.lg),
                         contentAlignment = Alignment.Center,
                     ) {

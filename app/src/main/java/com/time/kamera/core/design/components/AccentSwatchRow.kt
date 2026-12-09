@@ -63,19 +63,19 @@ fun AccentSwatchRow(
                     label
                 }
             val interactionSource = remember(accent) { MutableInteractionSource() }
+            val touchTarget = MornyeSpacing.minTouchTarget
+            val semanticsModifier =
+                Modifier.semantics {
+                    contentDescription = cd
+                    selected = isSelected
+                }
 
             Box(
                 modifier =
                     Modifier
-                        .defaultMinSize(
-                            minWidth = MornyeSpacing.minTouchTarget,
-                            minHeight = MornyeSpacing.minTouchTarget,
-                        )
+                        .defaultMinSize(minWidth = touchTarget, minHeight = touchTarget)
                         .mornyePressScale(interactionSource)
-                        .semantics {
-                            contentDescription = cd
-                            selected = isSelected
-                        }
+                        .then(semanticsModifier)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,

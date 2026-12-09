@@ -51,29 +51,36 @@ fun MornyeSlider(
         onValueChange(valueRange.start + normalized * span)
     }
 
+    val sliderSemantics =
+        Modifier.semantics {
+            this.contentDescription = contentDescription
+            progressBarRangeInfo = ProgressBarRangeInfo(current = value, range = valueRange)
+            setProgress { target ->
+                onValueChange(target.coerceIn(valueRange.start, valueRange.endInclusive))
+                true
+            }
+        }
+    val tapModifier =
+        Modifier.pointerInput(valueRange) {
+            detectTapGestures { offset -> updateFromX(offset.x) }
+        }
+    val dragModifier =
+        Modifier.pointerInput(valueRange) {
+            detectHorizontalDragGestures { change, _ ->
+                change.consume()
+                updateFromX(change.position.x)
+            }
+        }
+
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(MornyeSpacing.minTouchTarget)
                 .onSizeChanged { size -> widthPx = size.width.toFloat().coerceAtLeast(1f) }
-                .semantics {
-                    this.contentDescription = contentDescription
-                    progressBarRangeInfo = ProgressBarRangeInfo(current = value, range = valueRange)
-                    setProgress { target ->
-                        onValueChange(target.coerceIn(valueRange.start, valueRange.endInclusive))
-                        true
-                    }
-                }
-                .pointerInput(valueRange) {
-                    detectTapGestures { offset -> updateFromX(offset.x) }
-                }
-                .pointerInput(valueRange) {
-                    detectHorizontalDragGestures { change, _ ->
-                        change.consume()
-                        updateFromX(change.position.x)
-                    }
-                },
+                .then(sliderSemantics)
+                .then(tapModifier)
+                .then(dragModifier),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(

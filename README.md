@@ -10,13 +10,6 @@ Aplikasi kamera Android berbasis **Kotlin + Jetpack Compose + CameraX** dengan g
 4. Gulir ke bagian **Artifacts**, lalu unduh **app-debug**.
 5. Ekstrak file ZIP dan instal file `.apk` di perangkat Android (Android 12+).
 
-## Rilis Bertanda Tangan (Tag `v*`)
+## Font Inter Opsional
 
-Untuk menghasilkan APK dan AAB bertanda tangan saat membuat tag rilis (misalnya `v0.1.0`), tambahkan 4 secrets berikut di **Settings → Secrets and variables → Actions**:
-
-- `KEYSTORE_BASE64`: isi file `.jks`/`.keystore` dalam format Base64 (`base64 -w 0 release.keystore`).
-- `KEYSTORE_PASSWORD`: password keystore.
-- `KEY_ALIAS`: alias kunci di dalam keystore.
-- `KEY_PASSWORD`: password untuk alias kunci tersebut.
-
-Jika secrets belum diatur, workflow tetap berjalan dan menghasilkan artefak rilis tidak bertanda tangan (*unsigned*).
+Untuk mengaktifkan font **Inter** lokal secara langsung, letakkan file `Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, dan `Inter-Bold.ttf` di `app/src/main/assets/fonts/`. Jika belum tersedia, aplikasi otomatis jatuh ke font sans-serif sistem tanpa error.

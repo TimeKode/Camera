@@ -72,6 +72,13 @@ fun MornyeSegmentedControl(
             label = "segmentedOffset",
         )
         val thumbColor = if (colors.isDark) colors.highest else Color.White
+        val thumbShadow =
+            Modifier.shadow(
+                elevation = 2.dp,
+                shape = thumbShape,
+                ambientColor = Color.Black.copy(alpha = 0.12f),
+                spotColor = Color.Black.copy(alpha = 0.12f),
+            )
 
         Box(
             modifier =
@@ -79,12 +86,7 @@ fun MornyeSegmentedControl(
                     .offset { IntOffset(x = animatedOffset.roundToPx(), y = 0) }
                     .width(segmentWidth)
                     .fillMaxHeight()
-                    .shadow(
-                        elevation = 2.dp,
-                        shape = thumbShape,
-                        ambientColor = Color.Black.copy(alpha = 0.12f),
-                        spotColor = Color.Black.copy(alpha = 0.12f),
-                    )
+                    .then(thumbShadow)
                     .clip(thumbShape)
                     .background(thumbColor),
         )
