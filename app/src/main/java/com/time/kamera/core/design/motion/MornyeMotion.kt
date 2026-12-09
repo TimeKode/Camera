@@ -1,6 +1,6 @@
 package com.time.kamera.core.design.motion
 
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -33,7 +33,7 @@ data class MornyeSpringPreset(
     fun <T> spec(
         reducedMotion: Boolean,
         visibilityThreshold: T? = null,
-    ): AnimationSpec<T> =
+    ): FiniteAnimationSpec<T> =
         if (reducedMotion) {
             if (durationMs <= 300) snap() else tween(durationMillis = 80)
         } else {
