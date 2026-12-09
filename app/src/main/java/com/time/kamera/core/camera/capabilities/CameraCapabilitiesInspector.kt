@@ -232,6 +232,7 @@ class CameraCapabilitiesInspector(
                 LensFacing.FRONT -> CameraSelector.DEFAULT_FRONT_CAMERA
                 LensFacing.EXTERNAL -> return ExtensionCapabilities()
             }
+
         fun isAvail(mode: Int): Boolean =
             runCatching { extensionsManager.isExtensionAvailable(selector, mode) }.getOrDefault(false)
 
