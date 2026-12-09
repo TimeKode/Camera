@@ -6,51 +6,129 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.time.kamera.core.design.components.GlassCapsuleTabBar
+import com.time.kamera.core.design.gallery.DesignGalleryScreen
+import com.time.kamera.core.design.theme.LocalMornyeHazeState
+import com.time.kamera.core.design.theme.MornyeTheme
+import com.time.kamera.core.design.tokens.MornyeSpacing
+import com.time.kamera.feature.settings.AppearanceSettingsScreen
+import com.time.kamera.feature.settings.AppearanceViewModel
+import com.time.kamera.feature.settings.ThemeMode
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         setContent {
-            KameraPlaceholderScreen()
+            KameraDesignSystemRoot(
+                onUpdateSystemBars = { isDark ->
+                    val style =
+                        if (isDark) {
+                            SystemBarStyle.dark(Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                        }
+                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                },
+            )
         }
     }
 }
 
 @Composable
-private fun KameraPlaceholderScreen() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ComposeColor.Black)
-            .safeDrawingPadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(id = R.string.app_name),
-            color = ComposeColor.White,
-            fontSize = 24.sp,
-        )
-    }
-}
+private fun KameraDesignSystemRoot(
+    onUpdateSystemBars: (Boolean) -> Unit,
+    appearanceViewModel: AppearanceViewModel = viewModel(),
+) {
+    val settings by appearanceViewModel.settings.collectAsStateWithLifecycle()
+    val systemDark = isSystemInDarkTheme()
+    val isDark =
+        when (settings.themeMode) {
+            ThemeMode.SYSTEM -> systemDark
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+        }
 
-@Preview(showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun KameraPlaceholderPreview() {
-    KameraPlaceholderScreen()
+    LaunchedEffect(isDark) {
+        onUpdateSystemBars(isDark)
+    }
+
+    MornyeTheme(
+        darkTheme = isDark,
+        accent = settings.accent,
+        glassConfig = settings.toGlassConfig(),
+        useSystemFont = settings.useSystemFont,
+    ) {
+        val rootHazeState = rememberHazeState()
+        var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+
+        CompositionLocalProvider(LocalMornyeHazeState provides rootHazeState) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .hazeSource(rootHazeState),
+                ) {
+                    if (selectedTab == 0) {
+                        DesignGalleryScreen()
+                    } else {
+                        AppearanceSettingsScreen(
+                            settings = settings,
+                            onThemeModeChange = appearanceViewModel::setThemeMode,
+                            onAccentChange = appearanceViewModel::setAccent,
+                            onGlassClarityChange = appearanceViewModel::setGlassClarity,
+                            onGlassLevelChange = appearanceViewModel::setGlassLevel,
+                            onGlassOutlinesChange = appearanceViewModel::setGlassOutlines,
+                            onUseSystemFontChange = appearanceViewModel::setUseSystemFont,
+                        )
+                    }
+                }
+
+                GlassCapsuleTabBar(
+                    items =
+                        listOf(
+                            stringResource(R.string.nav_gallery),
+                            stringResource(R.string.nav_appearance),
+                        ),
+                    selectedIndex = selectedTab,
+                    onSelect = { selectedTab = it },
+                    hazeState = rootHazeState,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = MornyeSpacing.lg),
+                )
+            }
+        }
+    }
 }

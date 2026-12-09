@@ -1,4 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kamera</string>
+
+    <string name="nav_gallery">Galeri</string>
+    <string name="nav_appearance">Tampilan</string>
+
+    <string name="appearance_title">Tampilan</string>
+    <string name="appearance_section_mode">Mode Tema</string>
+    <string name="appearance_mode_system">Sistem</string>
+    <string name="appearance_mode_light">Terang</string>
+    <string name="appearance_mode_dark">Gelap</string>
+    <string name="appearance_section_accent">Warna Aksen</string>
+    <string name="appearance_camera_accent_note">Viewfinder kamera selalu gelap dan memakai Kuning (#FFD60A) sebagai aksen aktif kamera.</string>
+    <string name="appearance_section_glass">Permukaan Kaca</string>
+    <string name="appearance_glass_clarity">Kebeningan Kaca</string>
+    <string name="appearance_glass_clarity_percent">%1$d%%</string>
+    <string name="appearance_glass_preview_title">Pratinjau Kaca Mornye</string>
+    <string name="appearance_glass_preview_subtitle">Blur, warna, dan garis tepi secara langsung</string>
+    <string name="appearance_glass_level">Level Kaca</string>
+    <string name="appearance_glass_level_flat">Flat</string>
+    <string name="appearance_glass_level_frosted">Frosted</string>
+    <string name="appearance_glass_level_liquid">Liquid</string>
+    <string name="appearance_glass_outlines">Garis Tepi Kaca</string>
+    <string name="appearance_glass_outlines_subtitle">Sorotan tepi kaca dan bayangan halus</string>
+    <string name="appearance_section_typography">Tipografi</string>
+    <string name="appearance_use_system_font">Gunakan Font Sistem</string>
+    <string name="appearance_use_system_font_subtitle">Beralih antara Inter dan font bawaan perangkat</string>
+
+    <string name="accent_red">Merah</string>
+    <string name="accent_orange">Oranye</string>
+    <string name="accent_green">Hijau</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_blue">Biru</string>
+    <string name="accent_purple">Ungu</string>
+    <string name="accent_pink">Merah Muda</string>
+    <string name="accent_yellow">Kuning Kamera</string>
+    <string name="accent_selected_cd">%1$s dipilih</string>
+
+    <string name="gallery_title">Mornye Beta</string>
+    <string name="gallery_subtitle">Galeri Sistem Desain</string>
+    <string name="gallery_section_glass">Preset Kaca</string>
+    <string name="gallery_glass_nav_label">Kaca Navigasi</string>
+    <string name="gallery_glass_chrome_label">Kaca Chrome</string>
+    <string name="gallery_glass_strong_label">Kaca Tebal</string>
+    <string name="gallery_section_mode_picker">Pemilih Mode Kapsul</string>
+    <string name="gallery_mode_photo">Foto</string>
+    <string name="gallery_mode_video">Video</string>
+    <string name="gallery_mode_portrait">Potret</string>
+    <string name="gallery_mode_pano">Pano</string>
+    <string name="gallery_section_controls">Kontrol Interaktif</string>
+    <string name="gallery_segment_auto">Otomatis</string>
+    <string name="gallery_segment_on">Aktif</string>
+    <string name="gallery_segment_off">Mati</string>
+    <string name="gallery_switch_label">Cermin Kamera Depan</string>
+    <string name="gallery_switch_subtitle">Contoh sakelar dengan pegas halus</string>
+    <string name="gallery_slider_label">Nilai Eksposur</string>
+    <string name="gallery_open_sheet">Buka Mornye Sheet</string>
+    <string name="gallery_open_sheet_subtitle">Radius 32dp dengan pegas lambat</string>
+    <string name="gallery_sheet_title">Mornye Sheet</string>
+    <string name="gallery_sheet_body">Sheet memakai sudut atas 32dp, naik dengan pegas lambat, dan menghormati setelan kurangi animasi sistem.</string>
+    <string name="gallery_sheet_done">Selesai</string>
+    <string name="gallery_section_typography">Skala Tipografi</string>
+    <string name="gallery_type_large_title">Judul Besar 34sp</string>
+    <string name="gallery_type_title">Judul 20sp SemiBold</string>
+    <string name="gallery_type_body">Isi 17sp Reguler</string>
+    <string name="gallery_type_subhead">Subjudul 15sp Sekunder</string>
+    <string name="gallery_type_footnote">Catatan Kaki 13sp Sekunder</string>
+    <string name="gallery_type_caption">KETERANGAN 11SP SEMIBOLD</string>
+
+    <string name="cd_flash">Lampu Kilat</string>
+    <string name="cd_timer">Pengatur Waktu</string>
+    <string name="cd_grid">Kisi</string>
+    <string name="cd_settings">Setelan</string>
+    <string name="cd_close_sheet">Tutup sheet</string>
+    <string name="cd_chevron">Buka detail</string>
 </resources>

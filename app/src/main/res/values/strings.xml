@@ -1,4 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kamera</string>
+
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_appearance">Appearance</string>
+
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_section_mode">Theme Mode</string>
+    <string name="appearance_mode_system">System</string>
+    <string name="appearance_mode_light">Light</string>
+    <string name="appearance_mode_dark">Dark</string>
+    <string name="appearance_section_accent">Accent Color</string>
+    <string name="appearance_camera_accent_note">Camera viewfinder always stays dark and uses Yellow (#FFD60A) as active camera accent.</string>
+    <string name="appearance_section_glass">Glass Surface</string>
+    <string name="appearance_glass_clarity">Glass Clarity</string>
+    <string name="appearance_glass_clarity_percent">%1$d%%</string>
+    <string name="appearance_glass_preview_title">Mornye Glass Preview</string>
+    <string name="appearance_glass_preview_subtitle">Live blur, tint, and rim over backdrop</string>
+    <string name="appearance_glass_level">Glass Level</string>
+    <string name="appearance_glass_level_flat">Flat</string>
+    <string name="appearance_glass_level_frosted">Frosted</string>
+    <string name="appearance_glass_level_liquid">Liquid</string>
+    <string name="appearance_glass_outlines">Glass Outlines</string>
+    <string name="appearance_glass_outlines_subtitle">Highlight rim and subtle drop shadow</string>
+    <string name="appearance_section_typography">Typography</string>
+    <string name="appearance_use_system_font">Use System Font</string>
+    <string name="appearance_use_system_font_subtitle">Switch between Inter and device font</string>
+
+    <string name="accent_red">Red</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_purple">Purple</string>
+    <string name="accent_pink">Pink</string>
+    <string name="accent_yellow">Camera Yellow</string>
+    <string name="accent_selected_cd">%1$s selected</string>
+
+    <string name="gallery_title">Mornye Beta</string>
+    <string name="gallery_subtitle">Design System Gallery</string>
+    <string name="gallery_section_glass">Glass Presets</string>
+    <string name="gallery_glass_nav_label">Navigation Glass</string>
+    <string name="gallery_glass_chrome_label">Chrome Glass</string>
+    <string name="gallery_glass_strong_label">Strong Glass</string>
+    <string name="gallery_section_mode_picker">Capsule Mode Picker</string>
+    <string name="gallery_mode_photo">Photo</string>
+    <string name="gallery_mode_video">Video</string>
+    <string name="gallery_mode_portrait">Portrait</string>
+    <string name="gallery_mode_pano">Pano</string>
+    <string name="gallery_section_controls">Interactive Controls</string>
+    <string name="gallery_segment_auto">Auto</string>
+    <string name="gallery_segment_on">On</string>
+    <string name="gallery_segment_off">Off</string>
+    <string name="gallery_switch_label">Mirror Front Camera</string>
+    <string name="gallery_switch_subtitle">Preview switch with spring thumb</string>
+    <string name="gallery_slider_label">Exposure Value</string>
+    <string name="gallery_open_sheet">Open Mornye Sheet</string>
+    <string name="gallery_open_sheet_subtitle">32dp radius with slow spring motion</string>
+    <string name="gallery_sheet_title">Mornye Sheet</string>
+    <string name="gallery_sheet_body">Sheets use a 32dp top corner radius, slide in with the slow spring preset, and respect system reduced-motion settings.</string>
+    <string name="gallery_sheet_done">Done</string>
+    <string name="gallery_section_typography">Typography Scale</string>
+    <string name="gallery_type_large_title">Large Title 34sp</string>
+    <string name="gallery_type_title">Title 20sp SemiBold</string>
+    <string name="gallery_type_body">Body 17sp Regular</string>
+    <string name="gallery_type_subhead">Subhead 15sp Secondary</string>
+    <string name="gallery_type_footnote">Footnote 13sp Secondary</string>
+    <string name="gallery_type_caption">CAPTION 11SP SEMIBOLD</string>
+
+    <string name="cd_flash">Flash</string>
+    <string name="cd_timer">Timer</string>
+    <string name="cd_grid">Grid</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_close_sheet">Close sheet</string>
+    <string name="cd_chevron">Open detail</string>
 </resources>

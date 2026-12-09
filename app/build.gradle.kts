@@ -18,27 +18,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    val keystoreFile =
-        System.getenv("KEYSTORE_FILE")
-            ?.takeIf { it.isNotBlank() }
-            ?.let(::file)
-            ?.takeIf { it.exists() }
-    val keystorePassword = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
-    val releaseKeyAlias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
-    val releaseKeyPassword = System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() }
-    val hasReleaseSigning =
-        keystoreFile != null &&
-            keystorePassword != null &&
-            releaseKeyAlias != null &&
-            releaseKeyPassword != null
+    val keystorePath = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+    val keystoreFile = keystorePath?.let(::file)?.takeIf { it.exists() }
+    val storePass = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+    val aliasName = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
+    val keyPass = System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+    val hasSigning = listOf(keystoreFile, storePass, aliasName, keyPass).all { it != null }
 
     signingConfigs {
-        if (hasReleaseSigning) {
+        if (hasSigning) {
             create("release") {
                 storeFile = keystoreFile
-                storePassword = keystorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
+                storePassword = storePass
+                keyAlias = aliasName
+                keyPassword = keyPass
             }
         }
     }
@@ -51,7 +44,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (hasReleaseSigning) {
+            if (hasSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
@@ -72,6 +65,7 @@ android {
         warningsAsErrors = true
         checkReleaseBuilds = false
         lintConfig = file("lint.xml")
+        textReport = true
         htmlReport = true
         xmlReport = true
     }
@@ -84,13 +78,15 @@ android {
 }
 
 ktlint {
-    android.set(true)
+    outputToConsole.set(true)
     ignoreFailures.set(false)
 }
 
 dependencies {
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
 
     implementation(platform(libs.androidx.compose.bom))
@@ -98,6 +94,11 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
 
     implementation(libs.bundles.camerax)
 
