@@ -1,6 +1,7 @@
 package com.time.kamera.feature.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,11 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.time.kamera.BuildConfig
 import com.time.kamera.R
 import com.time.kamera.core.design.components.AccentSwatchRow
+import com.time.kamera.core.design.components.IconButtonGlass
 import com.time.kamera.core.design.components.MornyeSegmentedControl
 import com.time.kamera.core.design.components.MornyeSlider
 import com.time.kamera.core.design.components.MornyeSwitch
@@ -55,7 +62,10 @@ fun AppearanceSettingsScreen(
     onGlassOutlinesChange: (Boolean) -> Unit,
     onUseSystemFontChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    bottomContentPadding: PaddingValues = PaddingValues(bottom = 96.dp),
+    onBack: (() -> Unit)? = null,
+    onOpenGallery: (() -> Unit)? = null,
+    onOpenCapabilityDebug: (() -> Unit)? = null,
+    bottomContentPadding: PaddingValues = PaddingValues(bottom = 32.dp),
 ) {
     val colors = MornyeTheme.colors
     val typography = MornyeTheme.typography
@@ -75,11 +85,24 @@ fun AppearanceSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(MornyeSpacing.xl),
     ) {
         item {
-            Text(
-                text = stringResource(R.string.appearance_title),
-                style = typography.largeTitle,
-                color = colors.primaryText,
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MornyeSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onBack != null) {
+                    IconButtonGlass(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back),
+                        enableBackdropBlur = false,
+                        onClick = onBack,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.appearance_title),
+                    style = typography.largeTitle,
+                    color = colors.primaryText,
+                )
+            }
         }
 
         item {
@@ -223,6 +246,48 @@ fun AppearanceSettingsScreen(
                             checked = settings.useSystemFont,
                             onCheckedChange = onUseSystemFontChange,
                             contentDescription = stringResource(R.string.appearance_use_system_font),
+                        )
+                    },
+                )
+            }
+        }
+
+        item {
+            SettingsGroup(
+                title = stringResource(R.string.settings_section_about),
+                footer = stringResource(R.string.settings_version_long_press_hint),
+            ) {
+                if (onOpenGallery != null) {
+                    SettingsRow(
+                        title = stringResource(R.string.gallery_subtitle),
+                        leadingIcon = Icons.Rounded.Palette,
+                        showChevron = true,
+                        onClick = onOpenGallery,
+                    )
+                    SettingsSeparator()
+                }
+                val longPressModifier =
+                    if (onOpenCapabilityDebug != null) {
+                        Modifier.pointerInput(onOpenCapabilityDebug) {
+                            detectTapGestures(onLongPress = { onOpenCapabilityDebug() })
+                        }
+                    } else {
+                        Modifier
+                    }
+                SettingsRow(
+                    title = stringResource(R.string.settings_version_title),
+                    leadingIcon = Icons.Rounded.Info,
+                    modifier = longPressModifier,
+                    trailing = {
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.settings_version_value,
+                                    BuildConfig.VERSION_NAME,
+                                    BuildConfig.VERSION_CODE,
+                                ),
+                            style = typography.subhead,
+                            color = colors.secondaryText,
                         )
                     },
                 )

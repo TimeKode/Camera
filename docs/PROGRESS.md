@@ -5,18 +5,26 @@
 - Configured Gradle Version Catalog (`gradle/libs.versions.toml`), ktlint, Android Lint (`warningsAsErrors = true`), and GitHub Actions (`android.yml`, `release.yml`).
 
 ## Phase 1: Mornye Beta Design System — Done
-- Added `core/design` tokens (`MornyeColors`, `MornyeRadii`, `MornyeSpacing`, `MornyeTypography`), including all dark/light surfaces, 7 theme accents + camera yellow `#FFD60A`, WCAG relative luminance `onAccent`, and disabled default ripple in favor of press-scale.
-- Added `MornyeMotion` spring conversion (`dampingRatio = 1 - bounce`, `stiffness = (2*PI / durationSeconds)^2`) with all 8 presets (`fast`, `standard`, `slow`, `snappy`, `carry`, `landing`, `press`, `glassMorph`) and reduced-motion fallbacks.
-- Added `MornyeGlass` & `Modifier.mornyeGlass` with exact fill/clarity color math (`MornyeGlassMath`), Haze 2.2.0 backdrop blur (`haze` + `haze-blur`), inner/highlight rim + outer shadow, and Android 13+ AGSL `RuntimeShader` liquid edge refraction (`MornyeLiquidShader`, strictly `@RequiresApi(33)` guarded, falls back to plain blur on Android 12 or reduced-motion).
-- Added core components with dark and light `@Preview`s: `MornyeTheme`, `MornyeGlass`, `GlassCapsuleTabBar` (`carry` spring pill), `MornyeSegmentedControl`, `MornyeSwitch`, `MornyeSlider`, `MornyeSheet` (`32dp` radius, `slow` spring), `SettingsGroup`/`SettingsRow`, `AccentSwatchRow`, `IconButtonGlass`.
-- Added DataStore-persisted Appearance settings (`feature/settings/AppearanceSettingsScreen`) and interactive `DesignGalleryScreen` accessible via floating `GlassCapsuleTabBar`.
-- Added unit tests: `MornyeGlassMathTest`, `MornyeMotionTest`, `MornyeColorTokensTest`.
+- Built `core/design` tokens, `MornyeMotion` spring presets (`FiniteAnimationSpec`), `MornyeGlass` (Haze 2.2.0 + Android 13+ AGSL refraction), core components with dark/light previews, DataStore-backed `AppearanceSettingsScreen`, and `DesignGalleryScreen`.
+- Added unit tests for glass color math, spring conversion, and color contrast.
+
+## Phase 2: Camera Core & Capability Detection — Done
+- Added `CAMERA` permission (`RECORD_AUDIO` deferred to Phase 4, location deferred to Phase 6) and a Mornye-styled `CameraPermissionScreen` with explanation and "Open Settings" fallback.
+- Built pure Kotlin `CameraCapabilities` model (`core/camera/capabilities/`) and `CameraCapabilitiesMapper` from `RawCameraCharacteristicsSnapshot`:
+  - Back/front cameras, logical multi-camera & physical camera IDs, focal lengths & equivalent zoom factors, real-hardware zoom chip derivation, min/max zoom, ultra-wide detection.
+  - Flash/torch, AF modes, AE/AF region counts, exposure compensation range & step.
+  - Output formats: JPEG, Ultra HDR `JPEG_R` (strictly API 34+ guarded), RAW `DNG`.
+  - Video: supported qualities (`SD`/`HD`/`FHD`/`UHD`), AE FPS ranges, high-speed profiles (`CONSTRAINED_HIGH_SPEED`), video stabilization modes, 10-bit HDR dynamic ranges.
+  - CameraX Extensions availability (`HDR`, `NIGHT`, `BOKEH`, `FACE_RETOUCH`, `AUTO`), sensor orientation, aspect ratios (4:3, 16:9, 1:1 via crop).
+- Built `CameraController` interface + `CameraXController` (binds `Preview + ImageCapture + VideoCapture` with automatic 2-use-case fallback on restricted devices; observes zoom/torch/camera error states) + `FakeCameraController` for unit tests.
+- Built minimal full-screen `CameraPreviewScreen` with `KameraWindowSizeClass` adaptive layout, lifecycle start/stop binding, and `SavedStateHandle` process-death restoration in `CameraViewModel`.
+- Built hidden `CapabilityDebugScreen` accessible via **long-press on Version** in Settings, with full text dump and one-tap Copy to Clipboard.
+- Added unit tests: `CameraCapabilitiesMapperTest` and `CameraControllerStateTest`.
 
 ## Deferred to Next Phases
-- Phase 2: Camera permissions, `CameraCapabilities`, `CameraController`, and capability debug dump screen.
-- Phase 3+: Photo/Video/Slo-mo/Time-lapse/Additional modes, Gallery viewer, Camera settings, Hardening.
+- Phase 3: Full iOS-like Photo mode UI (shutter, zoom dial, tap-to-focus reticle, AE/AF lock, exposure drag, timer, grid/level, burst, MediaStore save, Ultra HDR & Extensions capture).
+- Phase 4+: Video, Slo-mo, Time-lapse, Square/Portrait/RAW/Pano/Live/QR/Styles, Gallery viewer, Camera settings, Hardening.
 
 ## Known Risks / Notes
-- **Inter font assets**: `MornyeFonts.resolveFontFamily` checks `app/src/main/assets/fonts/Inter-*.ttf` at runtime and falls back cleanly to `FontFamily.SansSerif` until the Inter TTF files are placed there (external font binaries are not bundled in offline generation).
-- **Haze backdrop blur limitation**: Backdrop blur captures sibling/ancestor `hazeSource` composables. For live camera preview in later phases, `PreviewView` must use `COMPATIBLE` (TextureView) mode for backdrop blur; viewfinder HUD controls will primarily use dark translucent tint without blur (`enableBackdropBlur = false`), while sheets and settings use real blur.
-- **AGSL Liquid Refraction**: Active on Android 13+ (API 33+) when `glassLevel == LIQUID` and reduced-motion is off; gracefully skipped on Android 12.
+- Some OEMs do not expose all physical camera IDs or vendor CameraX Extensions on third-party apps; use the hidden **Camera Capabilities** debug dump (Settings → long-press Version → Copy) to inspect exact hardware flags on your phone before debugging missing controls in Phase 3+.
+- `CameraXController` attempts to bind `Preview + ImageCapture + VideoCapture` together and falls back cleanly to `Preview + ImageCapture` if the device rejects 3 concurrent streams.

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Layers
@@ -55,7 +56,8 @@ import dev.chrisbanes.haze.rememberHazeState
 @Composable
 fun DesignGalleryScreen(
     modifier: Modifier = Modifier,
-    bottomContentPadding: PaddingValues = PaddingValues(bottom = 96.dp),
+    onBack: (() -> Unit)? = null,
+    bottomContentPadding: PaddingValues = PaddingValues(bottom = 32.dp),
 ) {
     val colors = MornyeTheme.colors
     val typography = MornyeTheme.typography
@@ -87,17 +89,30 @@ fun DesignGalleryScreen(
             verticalArrangement = Arrangement.spacedBy(MornyeSpacing.xl),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(MornyeSpacing.xs)) {
-                    Text(
-                        text = stringResource(R.string.gallery_title),
-                        style = typography.largeTitle,
-                        color = colors.primaryText,
-                    )
-                    Text(
-                        text = stringResource(R.string.gallery_subtitle),
-                        style = typography.subhead,
-                        color = colors.secondaryText,
-                    )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(MornyeSpacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onBack != null) {
+                        IconButtonGlass(
+                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                            enableBackdropBlur = false,
+                            onClick = onBack,
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(MornyeSpacing.xs)) {
+                        Text(
+                            text = stringResource(R.string.gallery_title),
+                            style = typography.largeTitle,
+                            color = colors.primaryText,
+                        )
+                        Text(
+                            text = stringResource(R.string.gallery_subtitle),
+                            style = typography.subhead,
+                            color = colors.secondaryText,
+                        )
+                    }
                 }
             }
 

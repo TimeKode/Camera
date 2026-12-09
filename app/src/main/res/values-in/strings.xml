@@ -27,6 +27,29 @@
     <string name="appearance_use_system_font">Gunakan Font Sistem</string>
     <string name="appearance_use_system_font_subtitle">Beralih antara Inter dan font bawaan perangkat</string>
 
+    <string name="settings_section_about">Tentang</string>
+    <string name="settings_version_title">Versi</string>
+    <string name="settings_version_value">%1$s (%2$d)</string>
+    <string name="settings_version_long_press_hint">Tekan lama Versi untuk melihat dan menyalin laporan kemampuan kamera perangkat.</string>
+
+    <string name="debug_capabilities_title">Kemampuan Kamera</string>
+    <string name="debug_capabilities_loading">Memindai kamera perangkat…</string>
+    <string name="debug_capabilities_copied">Laporan kemampuan kamera disalin ke papan klip</string>
+
+    <string name="permission_camera_title">Izin Kamera Diperlukan</string>
+    <string name="permission_camera_rationale">Kamera membutuhkan akses kamera untuk menampilkan pratinjau langsung, mendeteksi lensa yang tersedia, dan mengambil foto. Mikrofon dan lokasi hanya diminta nanti saat dibutuhkan.</string>
+    <string name="permission_camera_denied_body">Izin kamera sedang nonaktif. Buka Setelan Aplikasi dan aktifkan izin Kamera untuk melanjutkan.</string>
+    <string name="permission_allow_camera">Izinkan Kamera</string>
+    <string name="permission_open_settings">Buka Setelan</string>
+
+    <string name="camera_phase2_status">%1$s · %2$s</string>
+    <string name="camera_error_in_use">Kamera sedang digunakan oleh aplikasi lain.</string>
+    <string name="camera_error_max_in_use">Terlalu banyak sesi kamera yang aktif saat ini.</string>
+    <string name="camera_error_disabled">Akses kamera dinonaktifkan oleh kebijakan perangkat.</string>
+    <string name="camera_error_no_camera">Tidak ada kamera yang kompatibel ditemukan di perangkat ini.</string>
+    <string name="camera_error_bind_failed">Gagal memulai pratinjau kamera.</string>
+    <string name="camera_error_unknown">Terjadi kesalahan kamera yang tidak terduga.</string>
+
     <string name="accent_red">Merah</string>
     <string name="accent_orange">Oranye</string>
     <string name="accent_green">Hijau</string>
@@ -69,9 +92,14 @@
     <string name="gallery_type_caption">KETERANGAN 11SP SEMIBOLD</string>
 
     <string name="cd_flash">Lampu Kilat</string>
+    <string name="cd_torch">Senter</string>
+    <string name="cd_switch_camera">Ganti kamera</string>
     <string name="cd_timer">Pengatur Waktu</string>
     <string name="cd_grid">Kisi</string>
     <string name="cd_settings">Setelan</string>
     <string name="cd_close_sheet">Tutup sheet</string>
     <string name="cd_chevron">Buka detail</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_refresh">Muat ulang</string>
+    <string name="cd_copy_report">Salin laporan kemampuan</string>
 </resources>
