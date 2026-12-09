@@ -30,9 +30,7 @@ object OrientationMath {
 }
 
 @Composable
-fun rememberDeviceOrientationDegrees(
-    onSurfaceRotationChanged: (Int) -> Unit,
-): State<Int> {
+fun rememberDeviceOrientationDegrees(onSurfaceRotationChanged: (Int) -> Unit): State<Int> {
     val context = LocalContext.current
     val quantizedState = remember { mutableIntStateOf(0) }
 

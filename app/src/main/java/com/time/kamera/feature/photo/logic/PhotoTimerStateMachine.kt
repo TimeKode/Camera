@@ -77,6 +77,5 @@ object PhotoTimerStateMachine {
             shouldTriggerCapture = false,
         )
 
-    fun consumeTrigger(state: PhotoTimerState): PhotoTimerState =
-        state.copy(shouldTriggerCapture = false)
+    fun consumeTrigger(state: PhotoTimerState): PhotoTimerState = state.copy(shouldTriggerCapture = false)
 }
