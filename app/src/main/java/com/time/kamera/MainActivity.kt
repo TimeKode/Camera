@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -37,14 +38,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.time.kamera.core.design.gallery.DesignGalleryScreen
 import com.time.kamera.core.design.theme.MornyeTheme
 import com.time.kamera.feature.camera.CameraPermissionScreen
-import com.time.kamera.feature.camera.CameraPreviewScreen
 import com.time.kamera.feature.camera.CameraViewModel
+import com.time.kamera.feature.photo.ui.PhotoModeScreen
 import com.time.kamera.feature.settings.AppearanceSettingsScreen
 import com.time.kamera.feature.settings.AppearanceViewModel
 import com.time.kamera.feature.settings.CapabilityDebugScreen
 import com.time.kamera.feature.settings.ThemeMode
 
-private enum class Phase2Route {
+private enum class AppRoute {
     CAMERA,
     SETTINGS,
     GALLERY,
@@ -52,6 +53,8 @@ private enum class Phase2Route {
 }
 
 class MainActivity : ComponentActivity() {
+    private var volumeShutterHandler: ((KeyEvent) -> Boolean)? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -61,6 +64,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             KameraRoot(
                 activity = this,
+                onRegisterVolumeHandler = { handler -> volumeShutterHandler = handler },
                 onUpdateSystemBars = { isDark ->
                     val style =
                         if (isDark) {
@@ -73,11 +77,17 @@ class MainActivity : ComponentActivity() {
             )
         }
     }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val handled = volumeShutterHandler?.invoke(event) ?: false
+        return if (handled) true else super.dispatchKeyEvent(event)
+    }
 }
 
 @Composable
 private fun KameraRoot(
     activity: ComponentActivity,
+    onRegisterVolumeHandler: (((KeyEvent) -> Boolean)?) -> Unit,
     onUpdateSystemBars: (Boolean) -> Unit,
     appearanceViewModel: AppearanceViewModel = viewModel(),
     cameraViewModel: CameraViewModel = viewModel(),
@@ -86,9 +96,11 @@ private fun KameraRoot(
     val lifecycleOwner = LocalLifecycleOwner.current
     val appearanceSettings by appearanceViewModel.settings.collectAsStateWithLifecycle()
     val cameraUiState by cameraViewModel.uiState.collectAsStateWithLifecycle()
+    val photoOverlay by cameraViewModel.photoOverlay.collectAsStateWithLifecycle()
+    val photoPrefs by cameraViewModel.photoPreferences.collectAsStateWithLifecycle()
     val deviceCapabilities by cameraViewModel.deviceCapabilities.collectAsStateWithLifecycle()
 
-    var route by rememberSaveable { mutableStateOf(Phase2Route.CAMERA) }
+    var route by rememberSaveable { mutableStateOf(AppRoute.CAMERA) }
     var hasCameraPermission by rememberSaveable {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -110,10 +122,49 @@ private fun KameraRoot(
                     hasCameraPermission =
                         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                         PackageManager.PERMISSION_GRANTED
+                    cameraViewModel.refreshLatestThumbnail()
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    DisposableEffect(route, hasCameraPermission) {
+        if (route == AppRoute.CAMERA && hasCameraPermission) {
+            var volumeBurstActive = false
+            onRegisterVolumeHandler { event ->
+                val isVolumeKey =
+                    event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+                        event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+                if (!isVolumeKey) return@onRegisterVolumeHandler false
+                when (event.action) {
+                    KeyEvent.ACTION_DOWN -> {
+                        if (event.repeatCount == 0) {
+                            volumeBurstActive = false
+                        } else if (event.repeatCount >= 4 && !volumeBurstActive) {
+                            volumeBurstActive = true
+                            cameraViewModel.startBurst()
+                        }
+                        true
+                    }
+
+                    KeyEvent.ACTION_UP -> {
+                        if (volumeBurstActive) {
+                            volumeBurstActive = false
+                            cameraViewModel.stopBurst()
+                        } else {
+                            cameraViewModel.onShutterPressed()
+                        }
+                        true
+                    }
+
+                    else -> false
+                }
+            }
+        } else {
+            onRegisterVolumeHandler(null)
+        }
+        onDispose { onRegisterVolumeHandler(null) }
     }
 
     val permanentlyDenied =
@@ -128,20 +179,19 @@ private fun KameraRoot(
             ThemeMode.LIGHT -> false
             ThemeMode.DARK -> true
         }
-    // Viewfinder UI always stays dark; settings & gallery respect user Appearance theme
-    val effectiveDark = if (route == Phase2Route.CAMERA) true else settingsDark
+    val effectiveDark = if (route == AppRoute.CAMERA) true else settingsDark
 
     LaunchedEffect(effectiveDark) {
         onUpdateSystemBars(effectiveDark)
     }
 
-    BackHandler(enabled = route != Phase2Route.CAMERA) {
+    BackHandler(enabled = route != AppRoute.CAMERA) {
         route =
             when (route) {
-                Phase2Route.CAPABILITY_DEBUG -> Phase2Route.SETTINGS
-                Phase2Route.GALLERY -> Phase2Route.SETTINGS
-                Phase2Route.SETTINGS -> Phase2Route.CAMERA
-                Phase2Route.CAMERA -> Phase2Route.CAMERA
+                AppRoute.CAPABILITY_DEBUG -> AppRoute.SETTINGS
+                AppRoute.GALLERY -> AppRoute.SETTINGS
+                AppRoute.SETTINGS -> AppRoute.CAMERA
+                AppRoute.CAMERA -> AppRoute.CAMERA
             }
     }
 
@@ -152,17 +202,46 @@ private fun KameraRoot(
         useSystemFont = appearanceSettings.useSystemFont,
     ) {
         when (route) {
-            Phase2Route.CAMERA -> {
+            AppRoute.CAMERA -> {
                 if (hasCameraPermission) {
-                    CameraPreviewScreen(
+                    PhotoModeScreen(
                         uiState = cameraUiState,
+                        overlayState = photoOverlay,
+                        preferences = photoPrefs,
                         onInitialize = cameraViewModel::initializeCamera,
                         onBindPreview = cameraViewModel::bindPreview,
                         onUnbindPreview = cameraViewModel::unbindPreview,
+                        onTargetRotationChanged = cameraViewModel::setTargetRotation,
                         onSwitchCamera = cameraViewModel::switchCamera,
-                        onSelectZoom = cameraViewModel::setZoomRatio,
-                        onToggleTorch = cameraViewModel::toggleTorch,
-                        onOpenSettings = { route = Phase2Route.SETTINGS },
+                        onZoomChange = cameraViewModel::setZoomRatio,
+                        onZoomDialOpenChange = cameraViewModel::setZoomDialOpen,
+                        onCycleFlash = cameraViewModel::cycleFlashMode,
+                        onToggleNight = cameraViewModel::toggleNightMode,
+                        onToggleHdr = cameraViewModel::toggleHdrMode,
+                        onCycleTimer = cameraViewModel::cycleTimerOption,
+                        onCancelTimer = cameraViewModel::cancelTimer,
+                        onCycleAspectRatio = cameraViewModel::cycleAspectRatio,
+                        onToggleDrawer = cameraViewModel::toggleExtraControls,
+                        onToggleGrid = { cameraViewModel.setGridEnabled(!photoPrefs.gridEnabled) },
+                        onToggleLevel = { cameraViewModel.setLevelEnabled(!photoPrefs.levelEnabled) },
+                        onToggleMirrorFront = {
+                            cameraViewModel.setMirrorFrontCamera(!photoPrefs.mirrorFrontCamera)
+                        },
+                        onToggleUltraHdr = { cameraViewModel.setUltraHdrEnabled(!photoPrefs.ultraHdrEnabled) },
+                        onToggleShutterSound = {
+                            cameraViewModel.setShutterSoundEnabled(!photoPrefs.shutterSoundEnabled)
+                        },
+                        onViewfinderTap = cameraViewModel::onViewfinderTap,
+                        onViewfinderLongPress = cameraViewModel::onViewfinderLongPress,
+                        onExposureDrag = cameraViewModel::onExposureDrag,
+                        onUnlockAeAf = cameraViewModel::unlockAeAf,
+                        onShutterTap = cameraViewModel::onShutterPressed,
+                        onBurstStart = cameraViewModel::startBurst,
+                        onBurstStop = cameraViewModel::stopBurst,
+                        onOpenSettings = { route = AppRoute.SETTINGS },
+                        onOpenLastPhoto = {
+                            photoOverlay.lastPhotoUri?.let { uri -> openImageInGallery(activity, uri) }
+                        },
                         onDismissError = cameraViewModel::clearError,
                     )
                 } else {
@@ -174,7 +253,7 @@ private fun KameraRoot(
                 }
             }
 
-            Phase2Route.SETTINGS -> {
+            AppRoute.SETTINGS -> {
                 Box(
                     modifier =
                         Modifier
@@ -189,14 +268,14 @@ private fun KameraRoot(
                         onGlassLevelChange = appearanceViewModel::setGlassLevel,
                         onGlassOutlinesChange = appearanceViewModel::setGlassOutlines,
                         onUseSystemFontChange = appearanceViewModel::setUseSystemFont,
-                        onBack = { route = Phase2Route.CAMERA },
-                        onOpenGallery = { route = Phase2Route.GALLERY },
-                        onOpenCapabilityDebug = { route = Phase2Route.CAPABILITY_DEBUG },
+                        onBack = { route = AppRoute.CAMERA },
+                        onOpenGallery = { route = AppRoute.GALLERY },
+                        onOpenCapabilityDebug = { route = AppRoute.CAPABILITY_DEBUG },
                     )
                 }
             }
 
-            Phase2Route.GALLERY -> {
+            AppRoute.GALLERY -> {
                 Box(
                     modifier =
                         Modifier
@@ -204,15 +283,15 @@ private fun KameraRoot(
                             .statusBarsPadding(),
                 ) {
                     DesignGalleryScreen(
-                        onBack = { route = Phase2Route.SETTINGS },
+                        onBack = { route = AppRoute.SETTINGS },
                     )
                 }
             }
 
-            Phase2Route.CAPABILITY_DEBUG -> {
+            AppRoute.CAPABILITY_DEBUG -> {
                 CapabilityDebugScreen(
                     capabilities = deviceCapabilities,
-                    onBack = { route = Phase2Route.SETTINGS },
+                    onBack = { route = AppRoute.SETTINGS },
                     onRefresh = cameraViewModel::initializeCamera,
                 )
             }
@@ -227,4 +306,16 @@ private fun openAppSettings(activity: ComponentActivity) {
             Uri.fromParts("package", activity.packageName, null),
         )
     activity.startActivity(intent)
+}
+
+private fun openImageInGallery(
+    activity: ComponentActivity,
+    uri: Uri,
+) {
+    val intent =
+        Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "image/*")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    runCatching { activity.startActivity(intent) }
 }

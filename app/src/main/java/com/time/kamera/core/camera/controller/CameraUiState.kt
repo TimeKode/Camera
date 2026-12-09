@@ -1,5 +1,7 @@
 package com.time.kamera.core.camera.controller
 
+import android.net.Uri
+import com.time.kamera.core.camera.capabilities.CameraAspectRatio
 import com.time.kamera.core.camera.capabilities.CameraLensCapabilities
 import com.time.kamera.core.camera.capabilities.LensFacing
 
@@ -7,6 +9,20 @@ enum class CameraFlashMode {
     AUTO,
     ON,
     OFF,
+    ;
+
+    fun next(): CameraFlashMode =
+        when (this) {
+            AUTO -> ON
+            ON -> OFF
+            OFF -> AUTO
+        }
+}
+
+enum class PhotoExtensionMode {
+    NONE,
+    HDR,
+    NIGHT,
 }
 
 enum class CameraFocusState {
@@ -22,6 +38,7 @@ enum class CameraError {
     CAMERA_DISABLED,
     NO_CAMERA_AVAILABLE,
     BIND_FAILED,
+    CAPTURE_FAILED,
     UNKNOWN,
 }
 
@@ -37,9 +54,15 @@ data class CameraUiState(
     val maxZoomRatio: Float = 1.0f,
     val torchEnabled: Boolean = false,
     val flashMode: CameraFlashMode = CameraFlashMode.AUTO,
+    val aspectRatio: CameraAspectRatio = CameraAspectRatio.RATIO_4_3,
+    val extensionMode: PhotoExtensionMode = PhotoExtensionMode.NONE,
+    val nightLatencyEstimateSec: Int? = null,
+    val ultraHdrEnabled: Boolean = false,
     val exposureIndex: Int = 0,
     val exposureRange: IntRange = 0..0,
     val focusState: CameraFocusState = CameraFocusState.IDLE,
+    val isCapturing: Boolean = false,
+    val lastCapturedUri: Uri? = null,
     val canSwitchCamera: Boolean = false,
     val error: CameraError? = null,
     val errorDetail: String? = null,

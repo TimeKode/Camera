@@ -1,12 +1,18 @@
 package com.time.kamera.core.camera
 
+import android.location.Location
+import android.net.Uri
+import androidx.camera.core.MeteringPointFactory
 import androidx.camera.core.Preview
 import androidx.lifecycle.LifecycleOwner
+import com.time.kamera.core.camera.capabilities.CameraAspectRatio
 import com.time.kamera.core.camera.capabilities.DeviceCameraCapabilities
 import com.time.kamera.core.camera.capabilities.LensFacing
 import com.time.kamera.core.camera.controller.CameraController
 import com.time.kamera.core.camera.controller.CameraFlashMode
+import com.time.kamera.core.camera.controller.CameraFocusState
 import com.time.kamera.core.camera.controller.CameraUiState
+import com.time.kamera.core.camera.controller.PhotoExtensionMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -105,11 +111,50 @@ class FakeCameraController(
         _uiState.update { it.copy(flashMode = mode) }
     }
 
+    override fun setAspectRatio(aspectRatio: CameraAspectRatio) {
+        _uiState.update { it.copy(aspectRatio = aspectRatio) }
+    }
+
+    override fun setExtensionMode(mode: PhotoExtensionMode) {
+        _uiState.update { it.copy(extensionMode = mode) }
+    }
+
+    override fun setUltraHdrEnabled(enabled: Boolean) {
+        val supported = _uiState.value.activeCapabilities?.outputFormats?.supportsUltraHdrJpegR == true
+        _uiState.update { it.copy(ultraHdrEnabled = enabled && supported) }
+    }
+
     override fun setExposureIndex(index: Int) {
         val range = _uiState.value.exposureRange
         if (range.first >= range.last) return
         _uiState.update { it.copy(exposureIndex = index.coerceIn(range.first, range.last)) }
     }
+
+    override fun setTargetRotation(surfaceRotation: Int) = Unit
+
+    override fun focusAndMeter(
+        meteringPointFactory: MeteringPointFactory,
+        x: Float,
+        y: Float,
+        lockAeAf: Boolean,
+        onComplete: (Boolean) -> Unit,
+    ) {
+        _uiState.update {
+            it.copy(focusState = if (lockAeAf) CameraFocusState.LOCKED else CameraFocusState.IDLE)
+        }
+        onComplete(true)
+    }
+
+    override fun cancelFocusAndMetering() {
+        _uiState.update { it.copy(focusState = CameraFocusState.IDLE) }
+    }
+
+    override fun takePhoto(
+        mirrorFrontCamera: Boolean,
+        location: Location?,
+        onSaved: (Uri) -> Unit,
+        onError: (String) -> Unit,
+    ) = Unit
 
     override fun clearError() {
         _uiState.update { it.copy(error = null, errorDetail = null) }

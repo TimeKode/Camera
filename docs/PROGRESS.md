@@ -6,25 +6,24 @@
 
 ## Phase 1: Mornye Beta Design System — Done
 - Built `core/design` tokens, `MornyeMotion` spring presets (`FiniteAnimationSpec`), `MornyeGlass` (Haze 2.2.0 + Android 13+ AGSL refraction), core components with dark/light previews, DataStore-backed `AppearanceSettingsScreen`, and `DesignGalleryScreen`.
-- Added unit tests for glass color math, spring conversion, and color contrast.
 
 ## Phase 2: Camera Core & Capability Detection — Done
-- Added `CAMERA` permission (`RECORD_AUDIO` deferred to Phase 4, location deferred to Phase 6) and a Mornye-styled `CameraPermissionScreen` with explanation and "Open Settings" fallback.
-- Built pure Kotlin `CameraCapabilities` model (`core/camera/capabilities/`) and `CameraCapabilitiesMapper` from `RawCameraCharacteristicsSnapshot`:
-  - Back/front cameras, logical multi-camera & physical camera IDs, focal lengths & equivalent zoom factors, real-hardware zoom chip derivation, min/max zoom, ultra-wide detection.
-  - Flash/torch, AF modes, AE/AF region counts, exposure compensation range & step.
-  - Output formats: JPEG, Ultra HDR `JPEG_R` (strictly API 34+ guarded), RAW `DNG`.
-  - Video: supported qualities (`SD`/`HD`/`FHD`/`UHD`), AE FPS ranges, high-speed profiles (`CONSTRAINED_HIGH_SPEED`), video stabilization modes, 10-bit HDR dynamic ranges.
-  - CameraX Extensions availability (`HDR`, `NIGHT`, `BOKEH`, `FACE_RETOUCH`, `AUTO`), sensor orientation, aspect ratios (4:3, 16:9, 1:1 via crop).
-- Built `CameraController` interface + `CameraXController` (binds `Preview + ImageCapture + VideoCapture` with automatic 2-use-case fallback on restricted devices; observes zoom/torch/camera error states) + `FakeCameraController` for unit tests.
-- Built minimal full-screen `CameraPreviewScreen` with `KameraWindowSizeClass` adaptive layout, lifecycle start/stop binding, and `SavedStateHandle` process-death restoration in `CameraViewModel`.
-- Built hidden `CapabilityDebugScreen` accessible via **long-press on Version** in Settings, with full text dump and one-tap Copy to Clipboard.
-- Added unit tests: `CameraCapabilitiesMapperTest` and `CameraControllerStateTest`.
+- Added `CAMERA` permission + `CameraPermissionScreen`, pure Kotlin `CameraCapabilities` + `CameraCapabilitiesMapper`, `CameraCapabilitiesInspector`, `CameraController` / `CameraXController`, `KameraWindowSizeClass`, and hidden `CapabilityDebugScreen` (Settings → long-press Version).
+
+## Phase 3: Photo Mode (iOS Camera Core UI) — Done
+- Built dark iOS-layout `PhotoModeScreen` using `MornyeGlass` (tint without blur over viewfinder), yellow `#FFD60A` active camera accent, press-scale feedback, and `carry`-spring capsule mode picker.
+- Top bar + expandable extra controls drawer (`PhotoTopControls`): capability-gated Flash (`Auto/On/Off`), Night & HDR CameraX Extensions (with Night exposure-second estimate when reported by `ExtensionsManager.getEstimatedCaptureLatencyRange`), Timer (`Off/3s/10s`), Aspect Ratio (`4:3` / `16:9` / `1:1` animated with `carry` spring), 3×3 Grid, Horizon Level (`Sensor.TYPE_ROTATION_VECTOR` / gravity split-line), Mirror Front Camera, Ultra HDR (`JPEG_R`, strictly API 34+ guarded), and Shutter Sound toggle (respecting `MediaActionSound.mustPlayShutterSound()` on API 33+).
+- Viewfinder interactions: smooth pinch-to-zoom, capability-derived zoom lens chips with spring tap animation + live zoom readout (`2.3x`) + long-press logarithmic `ZoomDialControl`, tap-to-focus yellow reticle + long-press `AE/AF LOCK` + vertical sun-icon exposure drag.
+- Capture pipeline: single capture, countdown timer overlay + haptics, hold-to-burst on shutter or volume keys with live burst counter, volume keys as shutter, `OrientationEventListener` capture rotation & rotating HUD icons, shutter blink animation, MediaStore saving to `Pictures/Kamera` (native `OutputFileOptions` for 4:3/16:9 preserving Ultra HDR gain maps; EXIF-aware center crop for 1:1), and automatic latest-photo thumbnail refresh.
+- Added `@Preview`s for all control states (`PhotoControlsPreviews.kt`) and unit tests: `ZoomRampMathTest`, `PhotoTimerStateMachineTest`, `FocusLockStateMachineTest`.
 
 ## Deferred to Next Phases
-- Phase 3: Full iOS-like Photo mode UI (shutter, zoom dial, tap-to-focus reticle, AE/AF lock, exposure drag, timer, grid/level, burst, MediaStore save, Ultra HDR & Extensions capture).
-- Phase 4+: Video, Slo-mo, Time-lapse, Square/Portrait/RAW/Pano/Live/QR/Styles, Gallery viewer, Camera settings, Hardening.
+- Phase 4: Video, Slo-mo, Time-lapse modes (adding Video/Slo-mo/Time-lapse to capsule mode picker + `RECORD_AUDIO` on-demand).
+- Phase 5A/5B: Square mode, Portrait (BOKEH/ML Kit), Pro/RAW, Pano, Live approximation, QR scanner, Photographic Styles.
+- Phase 6: Built-in MediaStore/Media3 gallery viewer (currently tapping last-photo thumbnail opens the system gallery intent), full Camera Settings + location EXIF setting.
+- Phase 7: Hardening, performance baseline profile, thermal/low-RAM handling, foldables tabletop mode, release readiness.
 
 ## Known Risks / Notes
-- Some OEMs do not expose all physical camera IDs or vendor CameraX Extensions on third-party apps; use the hidden **Camera Capabilities** debug dump (Settings → long-press Version → Copy) to inspect exact hardware flags on your phone before debugging missing controls in Phase 3+.
-- `CameraXController` attempts to bind `Preview + ImageCapture + VideoCapture` together and falls back cleanly to `Preview + ImageCapture` if the device rejects 3 concurrent streams.
+- Vendor CameraX Extensions (`HDR`, `NIGHT`) availability and latency estimates vary widely across OEMs; unsupported extensions are automatically hidden.
+- On Android 12–13 devices without `JPEG_R` support, Ultra HDR controls are hidden automatically.
+- Location EXIF hook is wired into `CameraController.takePhoto(location = ...)` and `PhotoMediaStore`, remaining `null` until the opt-in Location Tags setting is added in Phase 6.

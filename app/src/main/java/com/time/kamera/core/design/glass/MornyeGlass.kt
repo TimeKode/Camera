@@ -97,9 +97,9 @@ fun Modifier.mornyeGlass(
             }
 
         val blurModifier =
-            if (shouldApplyBlur && effectiveHazeState != null) {
+            if (shouldApplyBlur) {
                 Modifier.hazeBlur(
-                    input = HazeInput.Sources(effectiveHazeState),
+                    input = HazeInput.Sources(requireNotNull(effectiveHazeState)),
                     style = blurStyle,
                 )
             } else {

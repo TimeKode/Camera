@@ -42,13 +42,24 @@
     <string name="permission_allow_camera">Izinkan Kamera</string>
     <string name="permission_open_settings">Buka Setelan</string>
 
-    <string name="camera_phase2_status">%1$s · %2$s</string>
     <string name="camera_error_in_use">Kamera sedang digunakan oleh aplikasi lain.</string>
     <string name="camera_error_max_in_use">Terlalu banyak sesi kamera yang aktif saat ini.</string>
     <string name="camera_error_disabled">Akses kamera dinonaktifkan oleh kebijakan perangkat.</string>
     <string name="camera_error_no_camera">Tidak ada kamera yang kompatibel ditemukan di perangkat ini.</string>
     <string name="camera_error_bind_failed">Gagal memulai pratinjau kamera.</string>
+    <string name="camera_error_capture_failed">Gagal menyimpan foto.</string>
     <string name="camera_error_unknown">Terjadi kesalahan kamera yang tidak terduga.</string>
+
+    <string name="photo_ae_af_lock">KUNCI AE/AF</string>
+    <string name="photo_timer_short">%1$dd</string>
+    <string name="photo_night_seconds">%1$dd</string>
+    <string name="photo_timer_tap_to_cancel">Ketuk untuk batal</string>
+    <string name="photo_control_night">Malam</string>
+    <string name="photo_control_hdr">HDR</string>
+    <string name="photo_control_level">Level</string>
+    <string name="photo_control_mirror">Cermin</string>
+    <string name="photo_control_ultra_hdr">Ultra HDR</string>
+    <string name="photo_control_sound">Suara</string>
 
     <string name="accent_red">Merah</string>
     <string name="accent_orange">Oranye</string>
@@ -92,7 +103,15 @@
     <string name="gallery_type_caption">KETERANGAN 11SP SEMIBOLD</string>
 
     <string name="cd_flash">Lampu Kilat</string>
-    <string name="cd_torch">Senter</string>
+    <string name="cd_night_mode">Mode malam</string>
+    <string name="cd_hdr_mode">Mode HDR</string>
+    <string name="cd_aspect_ratio">Rasio aspek</string>
+    <string name="cd_extra_controls">Kontrol kamera lainnya</string>
+    <string name="cd_exposure_slider">Kompensasi eksposur</string>
+    <string name="cd_zoom_chip">Zoom %1$s</string>
+    <string name="cd_zoom_dial">Dial zoom</string>
+    <string name="cd_shutter">Ambil foto</string>
+    <string name="cd_last_photo">Foto terakhir</string>
     <string name="cd_switch_camera">Ganti kamera</string>
     <string name="cd_timer">Pengatur Waktu</string>
     <string name="cd_grid">Kisi</string>

@@ -42,13 +42,24 @@
     <string name="permission_allow_camera">Allow Camera</string>
     <string name="permission_open_settings">Open Settings</string>
 
-    <string name="camera_phase2_status">%1$s · %2$s</string>
     <string name="camera_error_in_use">Camera is currently in use by another app.</string>
     <string name="camera_error_max_in_use">Too many camera sessions are active right now.</string>
     <string name="camera_error_disabled">Camera access is disabled by device policy.</string>
     <string name="camera_error_no_camera">No compatible camera was found on this device.</string>
     <string name="camera_error_bind_failed">Could not start the camera preview.</string>
+    <string name="camera_error_capture_failed">Could not save the photo.</string>
     <string name="camera_error_unknown">Unexpected camera error occurred.</string>
+
+    <string name="photo_ae_af_lock">AE/AF LOCK</string>
+    <string name="photo_timer_short">%1$ds</string>
+    <string name="photo_night_seconds">%1$ds</string>
+    <string name="photo_timer_tap_to_cancel">Tap to cancel</string>
+    <string name="photo_control_night">Night</string>
+    <string name="photo_control_hdr">HDR</string>
+    <string name="photo_control_level">Level</string>
+    <string name="photo_control_mirror">Mirror</string>
+    <string name="photo_control_ultra_hdr">Ultra HDR</string>
+    <string name="photo_control_sound">Sound</string>
 
     <string name="accent_red">Red</string>
     <string name="accent_orange">Orange</string>
@@ -92,7 +103,15 @@
     <string name="gallery_type_caption">CAPTION 11SP SEMIBOLD</string>
 
     <string name="cd_flash">Flash</string>
-    <string name="cd_torch">Torch</string>
+    <string name="cd_night_mode">Night mode</string>
+    <string name="cd_hdr_mode">HDR mode</string>
+    <string name="cd_aspect_ratio">Aspect ratio</string>
+    <string name="cd_extra_controls">More camera controls</string>
+    <string name="cd_exposure_slider">Exposure compensation</string>
+    <string name="cd_zoom_chip">Zoom %1$s</string>
+    <string name="cd_zoom_dial">Zoom dial</string>
+    <string name="cd_shutter">Take photo</string>
+    <string name="cd_last_photo">Latest photo</string>
     <string name="cd_switch_camera">Switch camera</string>
     <string name="cd_timer">Timer</string>
     <string name="cd_grid">Grid</string>
