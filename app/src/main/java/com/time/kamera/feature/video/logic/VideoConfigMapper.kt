@@ -84,9 +84,9 @@ object VideoConfigMapper {
 
         val fpsSet = mutableSetOf<Int>()
         val aeRanges = capabilities.video.aeFpsRanges
-        if (aeRanges.any { 24 in it }) fpsSet += 24
-        if (aeRanges.any { 30 in it } || aeRanges.isEmpty()) fpsSet += 30
-        if (aeRanges.any { 60 in it }) fpsSet += 60
+        if (aeRanges.any { it.first == 24 && it.last == 24 }) fpsSet += 24
+        if (aeRanges.any { it.first == 30 && it.last == 30 } || aeRanges.isEmpty()) fpsSet += 30
+        if (aeRanges.any { it.first == 60 && it.last == 60 }) fpsSet += 60
         if (fpsSet.isEmpty()) fpsSet += 30
 
         return VideoOptionSummary(
