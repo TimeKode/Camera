@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Crop
@@ -34,8 +36,6 @@ import androidx.compose.material.icons.rounded.HdrOn
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -341,8 +341,14 @@ fun ExtraPhotoControlsDrawer(
                 }
 
                 if (canToggleShutterSound) {
+                    val soundIcon =
+                        if (preferences.shutterSoundEnabled) {
+                            Icons.AutoMirrored.Rounded.VolumeUp
+                        } else {
+                            Icons.AutoMirrored.Rounded.VolumeOff
+                        }
                     DrawerControlPill(
-                        icon = if (preferences.shutterSoundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                        icon = soundIcon,
                         label = stringResource(R.string.photo_control_sound),
                         contentDescription = stringResource(R.string.photo_control_sound),
                         active = preferences.shutterSoundEnabled,

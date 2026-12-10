@@ -7,12 +7,17 @@ import androidx.camera.core.Preview
 import androidx.lifecycle.LifecycleOwner
 import com.time.kamera.core.camera.capabilities.CameraAspectRatio
 import com.time.kamera.core.camera.capabilities.DeviceCameraCapabilities
+import com.time.kamera.core.camera.capabilities.HighSpeedVideoProfile
 import com.time.kamera.core.camera.capabilities.LensFacing
+import com.time.kamera.core.camera.capabilities.VideoQualityLevel
 import com.time.kamera.core.camera.controller.CameraController
 import com.time.kamera.core.camera.controller.CameraFlashMode
 import com.time.kamera.core.camera.controller.CameraFocusState
 import com.time.kamera.core.camera.controller.CameraUiState
 import com.time.kamera.core.camera.controller.PhotoExtensionMode
+import com.time.kamera.feature.video.logic.CameraCaptureMode
+import com.time.kamera.feature.video.logic.RecordingStateMachine
+import com.time.kamera.feature.video.logic.TimeLapseInterval
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,6 +71,11 @@ class FakeCameraController(
     override fun unbind() {
         unbindCount++
         _uiState.update { it.copy(isPreviewActive = false, torchEnabled = false) }
+    }
+
+    override fun setCaptureMode(mode: CameraCaptureMode) {
+        if (!_uiState.value.recordingSession.canSwitchMode) return
+        _uiState.update { it.copy(captureMode = mode) }
     }
 
     override fun setFacing(facing: LensFacing) {
@@ -124,6 +134,30 @@ class FakeCameraController(
         _uiState.update { it.copy(ultraHdrEnabled = enabled && supported) }
     }
 
+    override fun setVideoQuality(quality: VideoQualityLevel) {
+        _uiState.update { it.copy(videoQuality = quality) }
+    }
+
+    override fun setVideoFps(fps: Int) {
+        _uiState.update { it.copy(videoFps = fps) }
+    }
+
+    override fun setVideoStabilizationEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(videoStabilizationEnabled = enabled) }
+    }
+
+    override fun setVideoHdr10BitEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(videoHdr10BitEnabled = enabled) }
+    }
+
+    override fun setSlowMoProfile(profile: HighSpeedVideoProfile) {
+        _uiState.update { it.copy(selectedSlowMoProfile = profile) }
+    }
+
+    override fun setTimeLapseInterval(interval: TimeLapseInterval) {
+        _uiState.update { it.copy(timeLapseInterval = interval) }
+    }
+
     override fun setExposureIndex(index: Int) {
         val range = _uiState.value.exposureRange
         if (range.first >= range.last) return
@@ -155,6 +189,31 @@ class FakeCameraController(
         onSaved: (Uri) -> Unit,
         onError: (String) -> Unit,
     ) = Unit
+
+    override fun startRecording(
+        recordAudio: Boolean,
+        mirrorFrontCamera: Boolean,
+        onSaved: (Uri) -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        _uiState.update { it.copy(recordingSession = RecordingStateMachine.onStart(it.recordingSession)) }
+    }
+
+    override fun pauseRecording() {
+        _uiState.update { it.copy(recordingSession = RecordingStateMachine.onPause(it.recordingSession)) }
+    }
+
+    override fun resumeRecording() {
+        _uiState.update { it.copy(recordingSession = RecordingStateMachine.onResume(it.recordingSession)) }
+    }
+
+    override fun stopRecording() {
+        _uiState.update { it.copy(recordingSession = RecordingStateMachine.onFinalized(it.recordingSession)) }
+    }
+
+    override fun toggleRecordingMute() {
+        _uiState.update { it.copy(recordingSession = RecordingStateMachine.onToggleMute(it.recordingSession)) }
+    }
 
     override fun clearError() {
         _uiState.update { it.copy(error = null, errorDetail = null) }

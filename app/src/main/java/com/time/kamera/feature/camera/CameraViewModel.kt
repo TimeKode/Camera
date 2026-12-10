@@ -26,6 +26,9 @@ import com.time.kamera.feature.photo.logic.FocusReticleUiState
 import com.time.kamera.feature.photo.logic.PhotoTimerOption
 import com.time.kamera.feature.photo.logic.PhotoTimerState
 import com.time.kamera.feature.photo.logic.PhotoTimerStateMachine
+import com.time.kamera.feature.video.logic.CameraCaptureMode
+import com.time.kamera.feature.video.logic.RecordingPhase
+import com.time.kamera.feature.video.logic.VideoConfigMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +49,7 @@ data class PhotoOverlayState(
     val burstCount: Int = 0,
     val shutterFlashNonce: Long = 0L,
     val lastPhotoUri: Uri? = null,
+    val lastMediaIsVideo: Boolean = false,
     val lastPhotoThumbnail: Bitmap? = null,
     val canToggleShutterSound: Boolean = true,
 )
@@ -114,7 +118,21 @@ class CameraViewModel(
         controller.unbind()
     }
 
+    fun setCaptureMode(mode: CameraCaptureMode) {
+        if (!controller.uiState.value.recordingSession.canSwitchMode) return
+        cancelTimer()
+        stopBurst()
+        controller.setCaptureMode(mode)
+        _photoOverlay.update {
+            it.copy(
+                isExtraControlsOpen = false,
+                isZoomDialOpen = false,
+            )
+        }
+    }
+
     fun switchCamera() {
+        if (!controller.uiState.value.recordingSession.canSwitchMode) return
         cancelTimer()
         stopBurst()
         controller.switchCamera()
@@ -140,6 +158,10 @@ class CameraViewModel(
         _photoOverlay.update { it.copy(isExtraControlsOpen = !it.isExtraControlsOpen) }
     }
 
+    fun toggleTorch() {
+        controller.setTorchEnabled(!controller.uiState.value.torchEnabled)
+    }
+
     fun cycleFlashMode() {
         controller.setFlashMode(controller.uiState.value.flashMode.next())
     }
@@ -160,6 +182,42 @@ class CameraViewModel(
         val currentIdx = supported.indexOf(controller.uiState.value.aspectRatio).coerceAtLeast(0)
         val next = supported[(currentIdx + 1) % supported.size]
         controller.setAspectRatio(next)
+    }
+
+    fun cycleVideoQuality() {
+        val summary = VideoConfigMapper.buildSummary(controller.uiState.value.activeCapabilities)
+        val qualities = summary.supportedQualities
+        if (qualities.size <= 1) return
+        val idx = qualities.indexOf(controller.uiState.value.videoQuality).coerceAtLeast(0)
+        controller.setVideoQuality(qualities[(idx + 1) % qualities.size])
+    }
+
+    fun cycleVideoFps() {
+        val summary = VideoConfigMapper.buildSummary(controller.uiState.value.activeCapabilities)
+        val fpsList = summary.supportedFpsOptions
+        if (fpsList.size <= 1) return
+        val idx = fpsList.indexOf(controller.uiState.value.videoFps).coerceAtLeast(0)
+        controller.setVideoFps(fpsList[(idx + 1) % fpsList.size])
+    }
+
+    fun toggleVideoStabilization() {
+        controller.setVideoStabilizationEnabled(!controller.uiState.value.videoStabilizationEnabled)
+    }
+
+    fun toggleVideoHdr10Bit() {
+        controller.setVideoHdr10BitEnabled(!controller.uiState.value.videoHdr10BitEnabled)
+    }
+
+    fun cycleSlowMoProfile() {
+        val summary = VideoConfigMapper.buildSummary(controller.uiState.value.activeCapabilities)
+        val profiles = summary.slowMotionProfiles
+        if (profiles.size <= 1) return
+        val idx = profiles.indexOf(controller.uiState.value.selectedSlowMoProfile).coerceAtLeast(0)
+        controller.setSlowMoProfile(profiles[(idx + 1) % profiles.size])
+    }
+
+    fun cycleTimeLapseInterval() {
+        controller.setTimeLapseInterval(controller.uiState.value.timeLapseInterval.next())
     }
 
     fun setExtensionMode(mode: PhotoExtensionMode) {
@@ -289,7 +347,37 @@ class CameraViewModel(
         }
     }
 
-    fun onShutterPressed() {
+    fun onShutterPressed(recordAudioAllowed: Boolean = true) {
+        val state = controller.uiState.value
+        if (state.captureMode != CameraCaptureMode.PHOTO) {
+            if (state.recordingSession.isActive) {
+                controller.stopRecording()
+            } else if (state.recordingSession.phase == RecordingPhase.IDLE) {
+                val wantAudio =
+                    recordAudioAllowed &&
+                        state.captureMode != CameraCaptureMode.TIME_LAPSE &&
+                        !state.recordingSession.isAudioMuted
+                controller.startRecording(
+                    recordAudio = wantAudio,
+                    mirrorFrontCamera = photoPreferences.value.mirrorFrontCamera,
+                    onSaved = { uri ->
+                        viewModelScope.launch {
+                            val thumb = PhotoMediaStore.loadThumbnailForUri(appContext, uri)
+                            _photoOverlay.update {
+                                it.copy(
+                                    lastPhotoUri = uri,
+                                    lastMediaIsVideo = true,
+                                    lastPhotoThumbnail = thumb ?: it.lastPhotoThumbnail,
+                                )
+                            }
+                        }
+                    },
+                    onError = {},
+                )
+            }
+            return
+        }
+
         val currentTimer = _photoOverlay.value.timerState
         if (currentTimer.isRunning) {
             cancelTimer()
@@ -322,6 +410,24 @@ class CameraViewModel(
         }
     }
 
+    fun onTogglePauseRecording() {
+        val phase = controller.uiState.value.recordingSession.phase
+        if (phase == RecordingPhase.RECORDING) {
+            controller.pauseRecording()
+        } else if (phase == RecordingPhase.PAUSED) {
+            controller.resumeRecording()
+        }
+    }
+
+    fun onToggleRecordingMute() {
+        controller.toggleRecordingMute()
+    }
+
+    fun onTakeVideoSnapshot() {
+        if (!controller.uiState.value.canTakeVideoSnapshot) return
+        captureSinglePhoto()
+    }
+
     fun cancelTimer() {
         timerJob?.cancel()
         timerJob = null
@@ -331,6 +437,7 @@ class CameraViewModel(
     }
 
     fun startBurst() {
+        if (controller.uiState.value.captureMode != CameraCaptureMode.PHOTO) return
         if (_photoOverlay.value.isBurstActive) return
         cancelTimer()
         _photoOverlay.update { it.copy(isBurstActive = true, burstCount = 0) }
@@ -354,11 +461,12 @@ class CameraViewModel(
 
     fun refreshLatestThumbnail() {
         viewModelScope.launch {
-            val latest = PhotoMediaStore.loadLatestKameraPhoto(appContext)
+            val latest = PhotoMediaStore.loadLatestKameraMedia(appContext)
             if (latest != null) {
                 _photoOverlay.update {
                     it.copy(
                         lastPhotoUri = latest.uri,
+                        lastMediaIsVideo = latest.isVideo,
                         lastPhotoThumbnail = latest.thumbnail,
                     )
                 }
@@ -385,6 +493,7 @@ class CameraViewModel(
                     _photoOverlay.update {
                         it.copy(
                             lastPhotoUri = uri,
+                            lastMediaIsVideo = false,
                             lastPhotoThumbnail = thumb ?: it.lastPhotoThumbnail,
                         )
                     }

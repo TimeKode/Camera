@@ -48,6 +48,7 @@
     <string name="camera_error_no_camera">Tidak ada kamera yang kompatibel ditemukan di perangkat ini.</string>
     <string name="camera_error_bind_failed">Gagal memulai pratinjau kamera.</string>
     <string name="camera_error_capture_failed">Gagal menyimpan foto.</string>
+    <string name="camera_error_recording_failed">Gagal menyimpan rekaman video.</string>
     <string name="camera_error_unknown">Terjadi kesalahan kamera yang tidak terduga.</string>
 
     <string name="photo_ae_af_lock">KUNCI AE/AF</string>
@@ -60,6 +61,15 @@
     <string name="photo_control_mirror">Cermin</string>
     <string name="photo_control_ultra_hdr">Ultra HDR</string>
     <string name="photo_control_sound">Suara</string>
+
+    <string name="mode_slomo">Slo-mo</string>
+    <string name="mode_timelapse">Selang Waktu</string>
+    <string name="video_fps_short">%1$d</string>
+    <string name="timelapse_interval_auto">Auto</string>
+    <string name="timelapse_interval_05s">0.5d</string>
+    <string name="timelapse_interval_1s">1d</string>
+    <string name="timelapse_interval_2s">2d</string>
+    <string name="timelapse_interval_5s">5d</string>
 
     <string name="accent_red">Merah</string>
     <string name="accent_orange">Oranye</string>
@@ -103,6 +113,19 @@
     <string name="gallery_type_caption">KETERANGAN 11SP SEMIBOLD</string>
 
     <string name="cd_flash">Lampu Kilat</string>
+    <string name="cd_torch">Senter</string>
+    <string name="cd_microphone">Mikrofon</string>
+    <string name="cd_video_stabilization">Stabilisasi video</string>
+    <string name="cd_video_resolution">Resolusi video</string>
+    <string name="cd_video_fps">Laju bingkai</string>
+    <string name="cd_video_hdr">Video HDR 10-bit</string>
+    <string name="cd_slomo_profile">Profil gerak lambat</string>
+    <string name="cd_timelapse_interval">Interval selang waktu</string>
+    <string name="cd_start_recording">Mulai merekam</string>
+    <string name="cd_stop_recording">Hentikan rekaman</string>
+    <string name="cd_pause_recording">Jeda rekaman</string>
+    <string name="cd_resume_recording">Lanjutkan rekaman</string>
+    <string name="cd_video_snapshot">Ambil foto saat merekam</string>
     <string name="cd_night_mode">Mode malam</string>
     <string name="cd_hdr_mode">Mode HDR</string>
     <string name="cd_aspect_ratio">Rasio aspek</string>
@@ -111,7 +134,7 @@
     <string name="cd_zoom_chip">Zoom %1$s</string>
     <string name="cd_zoom_dial">Dial zoom</string>
     <string name="cd_shutter">Ambil foto</string>
-    <string name="cd_last_photo">Foto terakhir</string>
+    <string name="cd_last_photo">Media terakhir</string>
     <string name="cd_switch_camera">Ganti kamera</string>
     <string name="cd_timer">Pengatur Waktu</string>
     <string name="cd_grid">Kisi</string>

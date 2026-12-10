@@ -48,6 +48,7 @@
     <string name="camera_error_no_camera">No compatible camera was found on this device.</string>
     <string name="camera_error_bind_failed">Could not start the camera preview.</string>
     <string name="camera_error_capture_failed">Could not save the photo.</string>
+    <string name="camera_error_recording_failed">Could not save the video recording.</string>
     <string name="camera_error_unknown">Unexpected camera error occurred.</string>
 
     <string name="photo_ae_af_lock">AE/AF LOCK</string>
@@ -60,6 +61,15 @@
     <string name="photo_control_mirror">Mirror</string>
     <string name="photo_control_ultra_hdr">Ultra HDR</string>
     <string name="photo_control_sound">Sound</string>
+
+    <string name="mode_slomo">Slo-mo</string>
+    <string name="mode_timelapse">Time-lapse</string>
+    <string name="video_fps_short">%1$d</string>
+    <string name="timelapse_interval_auto">Auto</string>
+    <string name="timelapse_interval_05s">0.5s</string>
+    <string name="timelapse_interval_1s">1s</string>
+    <string name="timelapse_interval_2s">2s</string>
+    <string name="timelapse_interval_5s">5s</string>
 
     <string name="accent_red">Red</string>
     <string name="accent_orange">Orange</string>
@@ -103,6 +113,19 @@
     <string name="gallery_type_caption">CAPTION 11SP SEMIBOLD</string>
 
     <string name="cd_flash">Flash</string>
+    <string name="cd_torch">Torch</string>
+    <string name="cd_microphone">Microphone</string>
+    <string name="cd_video_stabilization">Video stabilization</string>
+    <string name="cd_video_resolution">Video resolution</string>
+    <string name="cd_video_fps">Frame rate</string>
+    <string name="cd_video_hdr">10-bit HDR video</string>
+    <string name="cd_slomo_profile">Slow motion profile</string>
+    <string name="cd_timelapse_interval">Time-lapse interval</string>
+    <string name="cd_start_recording">Start recording</string>
+    <string name="cd_stop_recording">Stop recording</string>
+    <string name="cd_pause_recording">Pause recording</string>
+    <string name="cd_resume_recording">Resume recording</string>
+    <string name="cd_video_snapshot">Capture photo while recording</string>
     <string name="cd_night_mode">Night mode</string>
     <string name="cd_hdr_mode">HDR mode</string>
     <string name="cd_aspect_ratio">Aspect ratio</string>

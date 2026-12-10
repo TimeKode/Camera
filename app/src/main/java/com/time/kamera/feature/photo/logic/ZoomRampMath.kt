@@ -33,7 +33,7 @@ object ZoomRampMath {
         val safeMax = maxZoom.coerceAtLeast(safeMin)
         if (safeMax <= safeMin) return 0f
         val clamped = zoomRatio.coerceIn(safeMin, safeMax)
-        val progress = (ln(clamped / safeMin) / ln(safeMax / safeMin)).toFloat()
+        val progress = ln(clamped / safeMin) / ln(safeMax / safeMin)
         return progress.coerceIn(0f, 1f)
     }
 
@@ -47,7 +47,7 @@ object ZoomRampMath {
         if (safeMax <= safeMin) return safeMin
         val p = progress.coerceIn(0f, 1f)
         val ratio = safeMin * exp(p * ln(safeMax / safeMin))
-        return ratio.toFloat().coerceIn(safeMin, safeMax)
+        return ratio.coerceIn(safeMin, safeMax)
     }
 
     fun findActiveChipIndex(

@@ -22,10 +22,12 @@ import java.util.Locale
 data class LatestMediaItem(
     val uri: Uri,
     val thumbnail: Bitmap?,
+    val isVideo: Boolean = false,
 )
 
 object PhotoMediaStore {
     const val RELATIVE_PICTURES_DIR = "Pictures/Kamera"
+    const val RELATIVE_MOVIES_DIR = "Movies/Kamera"
 
     fun createPhotoContentValues(
         timestampMs: Long = System.currentTimeMillis(),
@@ -40,12 +42,35 @@ object PhotoMediaStore {
         }
     }
 
-    suspend fun loadLatestKameraPhoto(context: Context): LatestMediaItem? =
+    fun createVideoContentValues(
+        timestampMs: Long = System.currentTimeMillis(),
+        prefix: String = "VID",
+    ): ContentValues {
+        val formatter = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+        val displayName = "${prefix}_${formatter.format(Date(timestampMs))}.mp4"
+        return ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+            put(MediaStore.Video.Media.RELATIVE_PATH, RELATIVE_MOVIES_DIR)
+        }
+    }
+
+    suspend fun loadLatestKameraMedia(context: Context): LatestMediaItem? =
         withContext(Dispatchers.IO) {
             val resolver = context.contentResolver
-            val uri = queryLatestPhotoUri(resolver) ?: return@withContext null
-            val thumb = loadThumbnail(resolver, uri)
-            LatestMediaItem(uri = uri, thumbnail = thumb)
+            val latestPhoto = queryLatestMediaEntry(resolver, isVideo = false)
+            val latestVideo = queryLatestMediaEntry(resolver, isVideo = true)
+
+            val chosen =
+                when {
+                    latestPhoto == null -> latestVideo
+                    latestVideo == null -> latestPhoto
+                    latestVideo.dateAddedSec >= latestPhoto.dateAddedSec -> latestVideo
+                    else -> latestPhoto
+                } ?: return@withContext null
+
+            val thumb = loadThumbnail(resolver, chosen.uri)
+            LatestMediaItem(uri = chosen.uri, thumbnail = thumb, isVideo = chosen.isVideo)
         }
 
     suspend fun loadThumbnailForUri(
@@ -55,6 +80,37 @@ object PhotoMediaStore {
         withContext(Dispatchers.IO) {
             loadThumbnail(context.contentResolver, uri)
         }
+
+    fun saveVideoFileToMediaStore(
+        context: Context,
+        sourceFile: File,
+        prefix: String = "TLAPSE",
+    ): Uri {
+        val resolver = context.contentResolver
+        val values =
+            createVideoContentValues(prefix = prefix).apply {
+                put(MediaStore.Video.Media.IS_PENDING, 1)
+            }
+        val uri =
+            resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+                ?: error("Failed to create MediaStore video entry")
+
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                sourceFile.inputStream().use { input -> input.copyTo(out) }
+            } ?: error("Failed to open video output stream")
+
+            val doneValues =
+                ContentValues().apply {
+                    put(MediaStore.Video.Media.IS_PENDING, 0)
+                }
+            resolver.update(uri, doneValues, null, null)
+        } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            throw e
+        }
+        return uri
+    }
 
     fun saveSquareCroppedFromFile(
         context: Context,
@@ -130,22 +186,37 @@ object PhotoMediaStore {
         return uri
     }
 
-    private fun queryLatestPhotoUri(resolver: ContentResolver): Uri? {
-        val projection = arrayOf(MediaStore.Images.Media._ID)
-        val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?"
-        val selectionArgs = arrayOf("$RELATIVE_PICTURES_DIR%")
-        val sortOrder = "${MediaStore.Images.Media.DATE_ADDED} DESC"
+    private data class MediaEntry(
+        val uri: Uri,
+        val dateAddedSec: Long,
+        val isVideo: Boolean,
+    )
+
+    private fun queryLatestMediaEntry(
+        resolver: ContentResolver,
+        isVideo: Boolean,
+    ): MediaEntry? {
+        val collection =
+            if (isVideo) {
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            } else {
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            }
+        val dir = if (isVideo) RELATIVE_MOVIES_DIR else RELATIVE_PICTURES_DIR
+        val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_ADDED)
+        val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
+        val selectionArgs = arrayOf("$dir%")
+        val sortOrder = "${MediaStore.MediaColumns.DATE_ADDED} DESC"
         return runCatching {
-            resolver.query(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                projection,
-                selection,
-                selectionArgs,
-                sortOrder,
-            )?.use { cursor ->
+            resolver.query(collection, projection, selection, selectionArgs, sortOrder)?.use { cursor ->
                 if (cursor.moveToFirst()) {
-                    val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
-                    ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+                    val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID))
+                    val date = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED))
+                    MediaEntry(
+                        uri = ContentUris.withAppendedId(collection, id),
+                        dateAddedSec = date,
+                        isVideo = isVideo,
+                    )
                 } else {
                     null
                 }

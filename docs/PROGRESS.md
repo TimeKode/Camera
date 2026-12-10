@@ -11,19 +11,29 @@
 - Added `CAMERA` permission + `CameraPermissionScreen`, pure Kotlin `CameraCapabilities` + `CameraCapabilitiesMapper`, `CameraCapabilitiesInspector`, `CameraController` / `CameraXController`, `KameraWindowSizeClass`, and hidden `CapabilityDebugScreen` (Settings → long-press Version).
 
 ## Phase 3: Photo Mode (iOS Camera Core UI) — Done
-- Built dark iOS-layout `PhotoModeScreen` using `MornyeGlass` (tint without blur over viewfinder), yellow `#FFD60A` active camera accent, press-scale feedback, and `carry`-spring capsule mode picker.
-- Top bar + expandable extra controls drawer (`PhotoTopControls`): capability-gated Flash (`Auto/On/Off`), Night & HDR CameraX Extensions (with Night exposure-second estimate when reported by `ExtensionsManager.getEstimatedCaptureLatencyRange`), Timer (`Off/3s/10s`), Aspect Ratio (`4:3` / `16:9` / `1:1` animated with `carry` spring), 3×3 Grid, Horizon Level (`Sensor.TYPE_ROTATION_VECTOR` / gravity split-line), Mirror Front Camera, Ultra HDR (`JPEG_R`, strictly API 34+ guarded), and Shutter Sound toggle (respecting `MediaActionSound.mustPlayShutterSound()` on API 33+).
-- Viewfinder interactions: smooth pinch-to-zoom, capability-derived zoom lens chips with spring tap animation + live zoom readout (`2.3x`) + long-press logarithmic `ZoomDialControl`, tap-to-focus yellow reticle + long-press `AE/AF LOCK` + vertical sun-icon exposure drag.
-- Capture pipeline: single capture, countdown timer overlay + haptics, hold-to-burst on shutter or volume keys with live burst counter, volume keys as shutter, `OrientationEventListener` capture rotation & rotating HUD icons, shutter blink animation, MediaStore saving to `Pictures/Kamera` (native `OutputFileOptions` for 4:3/16:9 preserving Ultra HDR gain maps; EXIF-aware center crop for 1:1), and automatic latest-photo thumbnail refresh.
-- Added `@Preview`s for all control states (`PhotoControlsPreviews.kt`) and unit tests: `ZoomRampMathTest`, `PhotoTimerStateMachineTest`, `FocusLockStateMachineTest`.
+- Built dark iOS-layout `PhotoModeScreen` with top controls, expandable extra drawer, pinch/chip/dial zoom, tap-to-focus + AE/AF lock + exposure drag, timer countdown, burst capture, grid & horizon level, Ultra HDR (`JPEG_R` API 34+), `androidx.exifinterface`, and `Pictures/Kamera` MediaStore saving.
 
-## Deferred to Next Phases
-- Phase 4: Video, Slo-mo, Time-lapse modes (adding Video/Slo-mo/Time-lapse to capsule mode picker + `RECORD_AUDIO` on-demand).
-- Phase 5A/5B: Square mode, Portrait (BOKEH/ML Kit), Pro/RAW, Pano, Live approximation, QR scanner, Photographic Styles.
-- Phase 6: Built-in MediaStore/Media3 gallery viewer (currently tapping last-photo thumbnail opens the system gallery intent), full Camera Settings + location EXIF setting.
-- Phase 7: Hardening, performance baseline profile, thermal/low-RAM handling, foldables tabletop mode, release readiness.
+## Phase 4: Video, Slo-mo & Time-lapse — Done
+- Added `RECORD_AUDIO` permission requested on-demand when entering Video/Slo-mo or starting recording; declining microphone still allows silent video recording with a visible muted mic chip.
+- Expanded `GlassCapsuleTabBar` mode switcher with capability-gated modes: `Photo`, `Video`, `Slo-mo` (only shown when hardware reports `CONSTRAINED_HIGH_SPEED` >= 120fps profiles), and `Time-lapse`.
+- Implemented CameraX `VideoCapture<Recorder>` recording saved to `Movies/Kamera` via `MediaStoreOutputOptions`:
+  - Capability-gated resolution (`720p`/`1080p`/`4K`) and FPS (`24`/`30`/`60`) selectors.
+  - Video + preview stabilization toggle (when supported) and 10-bit HLG HDR toggle (when supported).
+  - Continuous torch toggle, live red/amber recording timer pill, pause/resume, live audio mute toggle, volume keys start/stop, `FLAG_KEEP_SCREEN_ON` while recording, and concurrent photo snapshot while recording (when the device supports 3-stream binding).
+- Implemented `Slo-mo` mode using detected high-speed profiles with automatic fallback to standard video binding if a specific OEM rejects high-speed CameraX ranges.
+- Implemented `Time-lapse` mode via `ImageAnalysis` + `TimeLapseVideoEncoder` (`MediaCodec` AVC + `MediaMuxer` → `Movies/Kamera`), supporting `Auto` (iOS-style dynamic interval scaling) and manual intervals (`0.5s`, `1s`, `2s`, `5s`) plus real-time `elapsed → output` timer readout.
+- Upgraded `PhotoMediaStore` to query latest photo OR video across `Pictures/Kamera` and `Movies/Kamera` and display a play-badge on video thumbnails.
+- Added unit tests: `VideoConfigMapperTest`, `RecordingTimerFormatterTest`, `RecordingStateMachineTest`.
+
+## Planned Remaining Phases
+- **Phase 5:** Additional Modes Part 1 — Portrait (BOKEH/segmentation), Pro/RAW (`.dng` + manual controls), Square mode.
+- **Phase 6:** Additional Modes Part 2 — Panorama, Live Photo approximation, QR scanner, Photographic Styles.
+- **Phase 7:** Built-in MediaStore/Media3 Gallery viewer & full Camera Settings (including opt-in Location EXIF tags).
+- **Phase 8:** Hardening, Baseline Profile, R8/ProGuard release verification, thermal/low-RAM handling, foldables tabletop mode.
+- **Phase 9:** RAW → iOS-style `.heic` (`androidx.heifwriter`) & color science / LUT tone pipeline.
+- **Phase 10:** Full UI overhaul & custom extra features.
 
 ## Known Risks / Notes
-- Vendor CameraX Extensions (`HDR`, `NIGHT`) availability and latency estimates vary widely across OEMs; unsupported extensions are automatically hidden.
-- On Android 12–13 devices without `JPEG_R` support, Ultra HDR controls are hidden automatically.
-- Location EXIF hook is wired into `CameraController.takePhoto(location = ...)` and `PhotoMediaStore`, remaining `null` until the opt-in Location Tags setting is added in Phase 6.
+- Devices without Camera2 `CONSTRAINED_HIGH_SPEED` >= 120fps profiles automatically hide the `Slo-mo` tab.
+- True slow-motion playback speed metadata (`capture-rate` / 30fps playback remux) varies by OEM when using standard CameraX `Recorder`; `Slo-mo` requests the highest supported high-speed FPS range and falls back cleanly if rejected.
+- Concurrent photo snapshot during video recording is automatically hidden on devices that reject simultaneous `Preview + VideoCapture + ImageCapture` binding.

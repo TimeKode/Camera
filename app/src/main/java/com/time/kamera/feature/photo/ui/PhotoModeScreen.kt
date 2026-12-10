@@ -25,7 +25,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,6 +58,10 @@ import com.time.kamera.feature.photo.PhotoPreferences
 import com.time.kamera.feature.photo.hardware.rememberDeviceOrientationDegrees
 import com.time.kamera.feature.photo.hardware.rememberHorizonLevelReading
 import com.time.kamera.feature.photo.logic.ZoomRampMath
+import com.time.kamera.feature.video.logic.CameraCaptureMode
+import com.time.kamera.feature.video.logic.VideoConfigMapper
+import com.time.kamera.feature.video.ui.VideoShutterRow
+import com.time.kamera.feature.video.ui.VideoTopBar
 import kotlinx.coroutines.delay
 
 @Composable
@@ -66,19 +69,31 @@ fun PhotoModeScreen(
     uiState: CameraUiState,
     overlayState: PhotoOverlayState,
     preferences: PhotoPreferences,
+    hasAudioPermission: Boolean,
     onInitialize: () -> Unit,
     onBindPreview: (androidx.lifecycle.LifecycleOwner, androidx.camera.core.Preview.SurfaceProvider) -> Unit,
     onUnbindPreview: () -> Unit,
     onTargetRotationChanged: (Int) -> Unit,
+    onSelectCaptureMode: (CameraCaptureMode) -> Unit,
     onSwitchCamera: () -> Unit,
     onZoomChange: (Float) -> Unit,
     onZoomDialOpenChange: (Boolean) -> Unit,
+    onToggleTorch: () -> Unit,
     onCycleFlash: () -> Unit,
     onToggleNight: () -> Unit,
     onToggleHdr: () -> Unit,
     onCycleTimer: () -> Unit,
     onCancelTimer: () -> Unit,
     onCycleAspectRatio: () -> Unit,
+    onCycleVideoQuality: () -> Unit,
+    onCycleVideoFps: () -> Unit,
+    onCycleSlowMoProfile: () -> Unit,
+    onCycleTimeLapseInterval: () -> Unit,
+    onToggleVideoStabilization: () -> Unit,
+    onToggleVideoHdr10: () -> Unit,
+    onToggleRecordingMute: () -> Unit,
+    onTogglePauseRecording: () -> Unit,
+    onTakeVideoSnapshot: () -> Unit,
     onToggleDrawer: () -> Unit,
     onToggleGrid: () -> Unit,
     onToggleLevel: () -> Unit,
@@ -103,8 +118,15 @@ fun PhotoModeScreen(
 
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     var viewfinderSize by remember { mutableStateOf(IntSize.Zero) }
-    var selectedModeIndex by remember { mutableIntStateOf(0) }
     var showShutterBlink by remember { mutableStateOf(false) }
+
+    val videoSummary =
+        remember(uiState.activeCapabilities) {
+            VideoConfigMapper.buildSummary(uiState.activeCapabilities)
+        }
+    val availableModes = videoSummary.availableModes
+    val selectedModeIndex = availableModes.indexOf(uiState.captureMode).coerceAtLeast(0)
+    val isPhotoMode = uiState.captureMode == CameraCaptureMode.PHOTO
 
     // Animated chip zoom spring
     var chipZoomTarget by remember { mutableFloatStateOf(uiState.zoomRatio) }
@@ -157,6 +179,7 @@ fun PhotoModeScreen(
                     }
 
                     Lifecycle.Event.ON_STOP -> onUnbindPreview()
+
                     else -> Unit
                 }
             }
@@ -167,12 +190,15 @@ fun PhotoModeScreen(
         }
     }
 
-    // Portrait viewfinder aspect ratio animates with carry spring (4:3 -> 0.75, 16:9 -> 0.5625, 1:1 -> 1.0)
     val targetRatio =
-        when (uiState.aspectRatio) {
-            CameraAspectRatio.RATIO_4_3 -> 3f / 4f
-            CameraAspectRatio.RATIO_16_9 -> 9f / 16f
-            CameraAspectRatio.RATIO_1_1 -> 1f
+        if (!isPhotoMode) {
+            9f / 16f
+        } else {
+            when (uiState.aspectRatio) {
+                CameraAspectRatio.RATIO_4_3 -> 3f / 4f
+                CameraAspectRatio.RATIO_16_9 -> 9f / 16f
+                CameraAspectRatio.RATIO_1_1 -> 1f
+            }
         }
     val animatedAspectRatio by animateFloatAsState(
         targetValue = targetRatio,
@@ -194,37 +220,54 @@ fun PhotoModeScreen(
                     .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PhotoTopBar(
-                uiState = uiState,
-                timerOption = overlayState.timerState.option,
-                isDrawerOpen = overlayState.isExtraControlsOpen,
-                iconRotationDegrees = orientationDegrees.toFloat(),
-                onCycleFlash = onCycleFlash,
-                onToggleNight = onToggleNight,
-                onToggleHdr = onToggleHdr,
-                onCycleTimer = onCycleTimer,
-                onCycleAspectRatio = onCycleAspectRatio,
-                onToggleDrawer = onToggleDrawer,
-                onOpenSettings = onOpenSettings,
-            )
+            if (isPhotoMode) {
+                PhotoTopBar(
+                    uiState = uiState,
+                    timerOption = overlayState.timerState.option,
+                    isDrawerOpen = overlayState.isExtraControlsOpen,
+                    iconRotationDegrees = orientationDegrees.toFloat(),
+                    onCycleFlash = onCycleFlash,
+                    onToggleNight = onToggleNight,
+                    onToggleHdr = onToggleHdr,
+                    onCycleTimer = onCycleTimer,
+                    onCycleAspectRatio = onCycleAspectRatio,
+                    onToggleDrawer = onToggleDrawer,
+                    onOpenSettings = onOpenSettings,
+                )
 
-            ExtraPhotoControlsDrawer(
-                visible = overlayState.isExtraControlsOpen,
-                uiState = uiState,
-                preferences = preferences,
-                timerOption = overlayState.timerState.option,
-                canToggleShutterSound = overlayState.canToggleShutterSound,
-                onCycleFlash = onCycleFlash,
-                onToggleNight = onToggleNight,
-                onToggleHdr = onToggleHdr,
-                onCycleTimer = onCycleTimer,
-                onCycleAspectRatio = onCycleAspectRatio,
-                onToggleGrid = onToggleGrid,
-                onToggleLevel = onToggleLevel,
-                onToggleMirrorFront = onToggleMirrorFront,
-                onToggleUltraHdr = onToggleUltraHdr,
-                onToggleShutterSound = onToggleShutterSound,
-            )
+                ExtraPhotoControlsDrawer(
+                    visible = overlayState.isExtraControlsOpen,
+                    uiState = uiState,
+                    preferences = preferences,
+                    timerOption = overlayState.timerState.option,
+                    canToggleShutterSound = overlayState.canToggleShutterSound,
+                    onCycleFlash = onCycleFlash,
+                    onToggleNight = onToggleNight,
+                    onToggleHdr = onToggleHdr,
+                    onCycleTimer = onCycleTimer,
+                    onCycleAspectRatio = onCycleAspectRatio,
+                    onToggleGrid = onToggleGrid,
+                    onToggleLevel = onToggleLevel,
+                    onToggleMirrorFront = onToggleMirrorFront,
+                    onToggleUltraHdr = onToggleUltraHdr,
+                    onToggleShutterSound = onToggleShutterSound,
+                )
+            } else {
+                VideoTopBar(
+                    uiState = uiState,
+                    hasAudioPermission = hasAudioPermission,
+                    iconRotationDegrees = orientationDegrees.toFloat(),
+                    onToggleTorch = onToggleTorch,
+                    onCycleQuality = onCycleVideoQuality,
+                    onCycleFps = onCycleVideoFps,
+                    onCycleSlowMoProfile = onCycleSlowMoProfile,
+                    onCycleTimeLapseInterval = onCycleTimeLapseInterval,
+                    onToggleStabilization = onToggleVideoStabilization,
+                    onToggleHdr10 = onToggleVideoHdr10,
+                    onToggleMute = onToggleRecordingMute,
+                    onOpenSettings = onOpenSettings,
+                )
+            }
 
             Box(
                 modifier =
@@ -381,31 +424,62 @@ fun PhotoModeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(MornyeSpacing.md),
             ) {
-                GlassCapsuleTabBar(
-                    items = listOf(stringResource(R.string.gallery_mode_photo)),
-                    selectedIndex = selectedModeIndex,
-                    onSelect = { selectedModeIndex = it },
-                    useCameraAccent = true,
-                    enableBackdropBlur = false,
-                )
+                if (uiState.recordingSession.canSwitchMode) {
+                    val modeLabels = availableModes.map { modeLabel(it) }
+                    GlassCapsuleTabBar(
+                        items = modeLabels,
+                        selectedIndex = selectedModeIndex,
+                        onSelect = { index ->
+                            availableModes.getOrNull(index)?.let(onSelectCaptureMode)
+                        },
+                        useCameraAccent = true,
+                        enableBackdropBlur = false,
+                    )
+                }
 
-                PhotoShutterRow(
-                    thumbnail = overlayState.lastPhotoThumbnail,
-                    canSwitchCamera = uiState.canSwitchCamera,
-                    isBurstActive = overlayState.isBurstActive,
-                    burstCount = overlayState.burstCount,
-                    isTimerRunning = overlayState.timerState.isRunning,
-                    iconRotationDegrees = orientationDegrees.toFloat(),
-                    onThumbnailClick = onOpenLastPhoto,
-                    onShutterTap = onShutterTap,
-                    onBurstStart = onBurstStart,
-                    onBurstStop = onBurstStop,
-                    onSwitchCamera = onSwitchCamera,
-                )
+                if (isPhotoMode) {
+                    PhotoShutterRow(
+                        thumbnail = overlayState.lastPhotoThumbnail,
+                        canSwitchCamera = uiState.canSwitchCamera,
+                        isBurstActive = overlayState.isBurstActive,
+                        burstCount = overlayState.burstCount,
+                        isTimerRunning = overlayState.timerState.isRunning,
+                        iconRotationDegrees = orientationDegrees.toFloat(),
+                        onThumbnailClick = onOpenLastPhoto,
+                        onShutterTap = onShutterTap,
+                        onBurstStart = onBurstStart,
+                        onBurstStop = onBurstStop,
+                        onSwitchCamera = onSwitchCamera,
+                    )
+                } else {
+                    VideoShutterRow(
+                        captureMode = uiState.captureMode,
+                        recordingPhase = uiState.recordingSession.phase,
+                        thumbnail = overlayState.lastPhotoThumbnail,
+                        lastMediaIsVideo = overlayState.lastMediaIsVideo,
+                        canSwitchCamera = uiState.canSwitchCamera,
+                        canTakeSnapshot = uiState.canTakeVideoSnapshot,
+                        iconRotationDegrees = orientationDegrees.toFloat(),
+                        onThumbnailClick = onOpenLastPhoto,
+                        onRecordTap = onShutterTap,
+                        onTogglePause = onTogglePauseRecording,
+                        onTakeSnapshot = onTakeVideoSnapshot,
+                        onSwitchCamera = onSwitchCamera,
+                    )
+                }
             }
         }
     }
 }
+
+@Composable
+private fun modeLabel(mode: CameraCaptureMode): String =
+    when (mode) {
+        CameraCaptureMode.PHOTO -> stringResource(R.string.gallery_mode_photo)
+        CameraCaptureMode.VIDEO -> stringResource(R.string.gallery_mode_video)
+        CameraCaptureMode.SLO_MO -> stringResource(R.string.mode_slomo)
+        CameraCaptureMode.TIME_LAPSE -> stringResource(R.string.mode_timelapse)
+    }
 
 @Composable
 private fun ShutterBlinkOverlay(visible: Boolean) {
@@ -440,6 +514,7 @@ private fun PhotoErrorBanner(
             CameraError.NO_CAMERA_AVAILABLE -> R.string.camera_error_no_camera
             CameraError.BIND_FAILED -> R.string.camera_error_bind_failed
             CameraError.CAPTURE_FAILED -> R.string.camera_error_capture_failed
+            CameraError.RECORDING_FAILED -> R.string.camera_error_recording_failed
             CameraError.UNKNOWN -> R.string.camera_error_unknown
         }
 

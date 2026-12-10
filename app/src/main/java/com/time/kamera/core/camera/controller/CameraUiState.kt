@@ -3,7 +3,12 @@ package com.time.kamera.core.camera.controller
 import android.net.Uri
 import com.time.kamera.core.camera.capabilities.CameraAspectRatio
 import com.time.kamera.core.camera.capabilities.CameraLensCapabilities
+import com.time.kamera.core.camera.capabilities.HighSpeedVideoProfile
 import com.time.kamera.core.camera.capabilities.LensFacing
+import com.time.kamera.core.camera.capabilities.VideoQualityLevel
+import com.time.kamera.feature.video.logic.CameraCaptureMode
+import com.time.kamera.feature.video.logic.RecordingSessionState
+import com.time.kamera.feature.video.logic.TimeLapseInterval
 
 enum class CameraFlashMode {
     AUTO,
@@ -39,6 +44,7 @@ enum class CameraError {
     NO_CAMERA_AVAILABLE,
     BIND_FAILED,
     CAPTURE_FAILED,
+    RECORDING_FAILED,
     UNKNOWN,
 }
 
@@ -46,6 +52,7 @@ data class CameraUiState(
     val isInitialized: Boolean = false,
     val isBinding: Boolean = false,
     val isPreviewActive: Boolean = false,
+    val captureMode: CameraCaptureMode = CameraCaptureMode.PHOTO,
     val facing: LensFacing = LensFacing.BACK,
     val activeCameraId: String? = null,
     val activeCapabilities: CameraLensCapabilities? = null,
@@ -58,6 +65,14 @@ data class CameraUiState(
     val extensionMode: PhotoExtensionMode = PhotoExtensionMode.NONE,
     val nightLatencyEstimateSec: Int? = null,
     val ultraHdrEnabled: Boolean = false,
+    val videoQuality: VideoQualityLevel = VideoQualityLevel.FHD,
+    val videoFps: Int = 30,
+    val videoStabilizationEnabled: Boolean = true,
+    val videoHdr10BitEnabled: Boolean = false,
+    val selectedSlowMoProfile: HighSpeedVideoProfile? = null,
+    val timeLapseInterval: TimeLapseInterval = TimeLapseInterval.AUTO,
+    val recordingSession: RecordingSessionState = RecordingSessionState(),
+    val canTakeVideoSnapshot: Boolean = false,
     val exposureIndex: Int = 0,
     val exposureRange: IntRange = 0..0,
     val focusState: CameraFocusState = CameraFocusState.IDLE,

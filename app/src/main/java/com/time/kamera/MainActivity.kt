@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.KeyEvent
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -44,6 +45,7 @@ import com.time.kamera.feature.settings.AppearanceSettingsScreen
 import com.time.kamera.feature.settings.AppearanceViewModel
 import com.time.kamera.feature.settings.CapabilityDebugScreen
 import com.time.kamera.feature.settings.ThemeMode
+import com.time.kamera.feature.video.logic.CameraCaptureMode
 
 private enum class AppRoute {
     CAMERA,
@@ -118,13 +120,47 @@ private fun KameraRoot(
                 PackageManager.PERMISSION_GRANTED,
         )
     }
+    var hasAudioPermission by rememberSaveable {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
     var hasRequestedPermissionOnce by rememberSaveable { mutableStateOf(false) }
+    var hasRequestedAudioOnce by rememberSaveable { mutableStateOf(false) }
+    var pendingRecordAfterAudio by rememberSaveable { mutableStateOf(false) }
 
-    val permissionLauncher =
+    val cameraPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             hasRequestedPermissionOnce = true
             hasCameraPermission = granted
         }
+
+    val audioPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            hasRequestedAudioOnce = true
+            hasAudioPermission = granted
+            if (pendingRecordAfterAudio) {
+                pendingRecordAfterAudio = false
+                cameraViewModel.onShutterPressed(recordAudioAllowed = granted)
+            }
+        }
+
+    fun handleShutterOrRecord() {
+        val needsAudio =
+            cameraUiState.captureMode == CameraCaptureMode.VIDEO ||
+                cameraUiState.captureMode == CameraCaptureMode.SLO_MO
+        if (needsAudio &&
+            !cameraUiState.recordingSession.isActive &&
+            !hasAudioPermission &&
+            !hasRequestedAudioOnce
+        ) {
+            pendingRecordAfterAudio = true
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            cameraViewModel.onShutterPressed(recordAudioAllowed = hasAudioPermission)
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer =
@@ -133,6 +169,9 @@ private fun KameraRoot(
                     hasCameraPermission =
                         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                         PackageManager.PERMISSION_GRANTED
+                    hasAudioPermission =
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED
                     cameraViewModel.refreshLatestThumbnail()
                 }
             }
@@ -140,7 +179,19 @@ private fun KameraRoot(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    DisposableEffect(route, hasCameraPermission) {
+    // Keep screen awake during active video / slo-mo / time-lapse recording
+    DisposableEffect(cameraUiState.recordingSession.isActive) {
+        if (cameraUiState.recordingSession.isActive) {
+            activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    DisposableEffect(route, hasCameraPermission, cameraUiState.captureMode, hasAudioPermission) {
         if (route == AppRoute.CAMERA && hasCameraPermission) {
             var volumeBurstActive = false
             onRegisterVolumeHandler { event ->
@@ -148,11 +199,12 @@ private fun KameraRoot(
                     event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
                         event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
                 if (!isVolumeKey) return@onRegisterVolumeHandler false
+                val isPhoto = cameraUiState.captureMode == CameraCaptureMode.PHOTO
                 when (event.action) {
                     KeyEvent.ACTION_DOWN -> {
                         if (event.repeatCount == 0) {
                             volumeBurstActive = false
-                        } else if (event.repeatCount >= 4 && !volumeBurstActive) {
+                        } else if (isPhoto && event.repeatCount >= 4 && !volumeBurstActive) {
                             volumeBurstActive = true
                             cameraViewModel.startBurst()
                         }
@@ -164,7 +216,7 @@ private fun KameraRoot(
                             volumeBurstActive = false
                             cameraViewModel.stopBurst()
                         } else {
-                            cameraViewModel.onShutterPressed()
+                            handleShutterOrRecord()
                         }
                         true
                     }
@@ -219,19 +271,45 @@ private fun KameraRoot(
                         uiState = cameraUiState,
                         overlayState = photoOverlay,
                         preferences = photoPrefs,
+                        hasAudioPermission = hasAudioPermission,
                         onInitialize = cameraViewModel::initializeCamera,
                         onBindPreview = cameraViewModel::bindPreview,
                         onUnbindPreview = cameraViewModel::unbindPreview,
                         onTargetRotationChanged = cameraViewModel::setTargetRotation,
+                        onSelectCaptureMode = { mode ->
+                            cameraViewModel.setCaptureMode(mode)
+                            if ((mode == CameraCaptureMode.VIDEO || mode == CameraCaptureMode.SLO_MO) &&
+                                !hasAudioPermission &&
+                                !hasRequestedAudioOnce
+                            ) {
+                                audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        },
                         onSwitchCamera = cameraViewModel::switchCamera,
                         onZoomChange = cameraViewModel::setZoomRatio,
                         onZoomDialOpenChange = cameraViewModel::setZoomDialOpen,
+                        onToggleTorch = cameraViewModel::toggleTorch,
                         onCycleFlash = cameraViewModel::cycleFlashMode,
                         onToggleNight = cameraViewModel::toggleNightMode,
                         onToggleHdr = cameraViewModel::toggleHdrMode,
                         onCycleTimer = cameraViewModel::cycleTimerOption,
                         onCancelTimer = cameraViewModel::cancelTimer,
                         onCycleAspectRatio = cameraViewModel::cycleAspectRatio,
+                        onCycleVideoQuality = cameraViewModel::cycleVideoQuality,
+                        onCycleVideoFps = cameraViewModel::cycleVideoFps,
+                        onCycleSlowMoProfile = cameraViewModel::cycleSlowMoProfile,
+                        onCycleTimeLapseInterval = cameraViewModel::cycleTimeLapseInterval,
+                        onToggleVideoStabilization = cameraViewModel::toggleVideoStabilization,
+                        onToggleVideoHdr10 = cameraViewModel::toggleVideoHdr10Bit,
+                        onToggleRecordingMute = {
+                            if (!hasAudioPermission) {
+                                audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            } else {
+                                cameraViewModel.onToggleRecordingMute()
+                            }
+                        },
+                        onTogglePauseRecording = cameraViewModel::onTogglePauseRecording,
+                        onTakeVideoSnapshot = cameraViewModel::onTakeVideoSnapshot,
                         onToggleDrawer = cameraViewModel::toggleExtraControls,
                         onToggleGrid = { cameraViewModel.setGridEnabled(!photoPrefs.gridEnabled) },
                         onToggleLevel = { cameraViewModel.setLevelEnabled(!photoPrefs.levelEnabled) },
@@ -246,19 +324,21 @@ private fun KameraRoot(
                         onViewfinderLongPress = cameraViewModel::onViewfinderLongPress,
                         onExposureDrag = cameraViewModel::onExposureDrag,
                         onUnlockAeAf = cameraViewModel::unlockAeAf,
-                        onShutterTap = cameraViewModel::onShutterPressed,
+                        onShutterTap = ::handleShutterOrRecord,
                         onBurstStart = cameraViewModel::startBurst,
                         onBurstStop = cameraViewModel::stopBurst,
                         onOpenSettings = { route = AppRoute.SETTINGS },
                         onOpenLastPhoto = {
-                            photoOverlay.lastPhotoUri?.let { uri -> openImageInGallery(activity, uri) }
+                            photoOverlay.lastPhotoUri?.let { uri ->
+                                openMediaInGallery(activity, uri, photoOverlay.lastMediaIsVideo)
+                            }
                         },
                         onDismissError = cameraViewModel::clearError,
                     )
                 } else {
                     CameraPermissionScreen(
                         permanentlyDenied = permanentlyDenied,
-                        onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                        onRequestPermission = { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
                         onOpenAppSettings = { openAppSettings(activity) },
                     )
                 }
@@ -319,13 +399,15 @@ private fun openAppSettings(activity: ComponentActivity) {
     activity.startActivity(intent)
 }
 
-private fun openImageInGallery(
+private fun openMediaInGallery(
     activity: ComponentActivity,
     uri: Uri,
+    isVideo: Boolean,
 ) {
+    val mimeType = if (isVideo) "video/*" else "image/*"
     val intent =
         Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "image/*")
+            setDataAndType(uri, mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     runCatching { activity.startActivity(intent) }
